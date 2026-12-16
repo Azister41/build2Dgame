@@ -39,7 +39,7 @@ aside{width:250px;background:var(--p);border-right:1px solid var(--l);overflow:a
 </div>
 <main>
 <aside>
-<label>Bayangan <input id="sh" type="checkbox" checked></label><label>HD 3D <input id="hd" type="checkbox" checked></label><label>Tinggi pohon <input id="tp" type="range" min="1" max="3" step="0.1" value="1.6" style="width:100%" oninput="buang()"></label><button id="dir">Muat folder asset</button>
+<label>Bayangan <input id="sh" type="checkbox" checked></label><label>HD 3D <input id="hd" type="checkbox" checked></label><label>Tinggi pohon <input id="tp" type="range" min="1" max="3" step="0.1" value="1.6" style="width:100%" oninput="buang()"></label><label>Bukit (HD) <input id="bk" type="range" min="0" max="3" step="0.1" value="1.5" style="width:100%" oninput="buang()"></label><button id="dir">Muat folder asset</button>
 <label class="f">+ Impor asset (PNG/JPG)<input id="imp" type="file" accept="image/*" multiple hidden></label>
 <label>Jenis <select id="kind"><option value="g">Tanah</option><option value="o">Objek</option><option value="c">Karakter</option><option value="m">Musuh</option><option value="n">NPC</option></select></label>
 <label>Potong tileset per <input id="cut" type="number" value="0" min="0"> px (0 = utuh)</label>
@@ -114,10 +114,22 @@ function sprite(t,a){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,a
 function bayang(w){const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.28,depthWrite:false}));m.rotation.x=-Math.PI/2;m.scale.set(w*.34,w*.15,1);m.visible=$('sh').checked;S3.add(m);return m}
 function lepas(o){o.material?.map?.dispose();o.material?.dispose();if(o.isMesh)o.geometry.dispose()}
 function buang(){S3?.traverse(lepas);S3=null}
+let HM=null;
+function noise(x,y){const i=Math.floor(x),j=Math.floor(y),h=(a,b)=>{const n=Math.sin(a*127.1+b*311.7+(+$('seed').value))*43758.5453;return n-Math.floor(n)},u=(x-i)**2*(3-2*(x-i)),v=(y-j)**2*(3-2*(y-j));
+return(h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v}
+function hitungTinggi(){const n=W+1,m=H+1,d=Array(n*m).fill(5),antre=[];
+G.forEach((g,t)=>{if(!/(^|\/)air/i.test(A[g].name))return;const X=t%W,Y=t/W|0;for(const k of [Y*n+X,Y*n+X+1,(Y+1)*n+X,(Y+1)*n+X+1])if(d[k]){d[k]=0;antre.push(k)}});
+for(let q=0;q<antre.length;q++){const k=antre[q],X=k%n;for(const nb of [X?k-1:-1,X<W?k+1:-1,k-n,k+n])if(nb>=0&&nb<n*m&&d[nb]>d[k]+1){d[nb]=d[k]+1;antre.push(nb)}}
+const amp=+$('bk').value;HM=d.map((v,k)=>noise(k%n/7,(k/n|0)/7)*amp*v/5)}
+function tg(x,z){const X=Math.max(0,Math.min(W-.001,x)),Z=Math.max(0,Math.min(H-.001,z)),i=X|0,j=Z|0,u=X-i,v=Z-j,k=j*(W+1)+i;
+return(HM[k]*(1-u)+HM[k+1]*u)*(1-v)+(HM[k+W+1]*(1-u)+HM[k+W+2]*u)*v}
 function bangun(){S3=new THREE.Scene();S3.background=new THREE.Color(0x9ac7d8);S3.fog=new THREE.Fog(0x9ac7d8,14,34);C3=new THREE.PerspectiveCamera(45,1,.1,100);dyn=new Map();shared=new Map();geo=new THREE.CircleGeometry(1,20);
 const k=Math.min(64,4096/Math.max(W,H)),g=mk(W*k,H*k,q=>{q.imageSmoothingEnabled=false;G.forEach((n,i)=>frame(q,A[n],0,0,i%W*k,(i/W|0)*k,k+.5,k+.5))}),gt=tex(g);gt.anisotropy=R3.capabilities.getMaxAnisotropy();
-const tanah=new THREE.Mesh(new THREE.PlaneGeometry(W,H),new THREE.MeshBasicMaterial({map:gt}));tanah.rotation.x=-Math.PI/2;tanah.position.set(W/2,-.01,H/2);S3.add(tanah);
-O.forEach((o,i)=>{if(o<0)return;const a=A[o];if(!shared.has(a))shared.set(a,tex(a.img));const X=i%W+.5,Z=(i/W|0)+1;sprite(shared.get(a),a).position.set(X,0,Z);bayang(lw(a)).position.set(X,.01,Z-.06)})}
+hitungTinggi();const pg=new THREE.PlaneGeometry(W,H,W,H),warna=[];
+for(let k=0;k<HM.length;k++){pg.attributes.position.setZ(k,HM[k]);const X=k%(W+1),Y=k/(W+1)|0,c=Math.max(.6,Math.min(1,.85+(tg(X+1,Y+1)-tg(X-1,Y-1))*.3));warna.push(c,c,c)}
+pg.setAttribute('color',new THREE.Float32BufferAttribute(warna,3));
+const tanah=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({map:gt,vertexColors:true}));tanah.rotation.x=-Math.PI/2;tanah.position.set(W/2,-.01,H/2);S3.add(tanah);
+O.forEach((o,i)=>{if(o<0)return;const a=A[o];if(!shared.has(a))shared.set(a,tex(a.img));const X=i%W+.5,Z=(i/W|0)+1;const Y=tg(X,Z-.06);sprite(shared.get(a),a).position.set(X,Y,Z);bayang(lw(a)).position.set(X,Y+.07,Z-.06)})}
 function render3(){const c=$('c3'),on=play&&$('hd').checked&&!!window.THREE;c.hidden=!on;if(!on){buang();return}
 try{R3??=new THREE.WebGLRenderer({canvas:c,antialias:true});if(!S3)bangun();
 const now=performance.now(),v=$('view'),vw=v.clientWidth,vh=v.clientHeight;R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(vw,vh,false);
@@ -125,8 +137,8 @@ for(const [a,t] of shared){const n=(now/220|0)%((a.fc||1)*(a.fr||1));setFrame(t,
 const list=[P,...E,...N];for(const [e,d] of dyn)if(!list.includes(e)){S3.remove(d.sp,d.sh);d.t.dispose();d.sp.material.dispose();d.sh.material.dispose();dyn.delete(e)}
 for(const e of list){const hero_=e===P,a=A[hero_?hero:e.a],fc=a.fc||1,fr=a.fr||1;let d=dyn.get(e);if(!d){const t=tex(a.img);d={t,sp:sprite(t,a),sh:bayang(a.w)};dyn.set(e,d)}
 const col=hero_?(P.m?(now/130|0)%fc:0):e.n&&fr>=4?0:(now/160|0)%fc;setFrame(d.t,a,col,fr<4?0:e.d||0,fr<4&&e.f<0);
-const Z=(e.y+(hero_?8:6))/T;d.sp.position.set(e.x/T,0,Z);d.sh.position.set(e.x/T,.02,Z-.06);d.sp.material.opacity=1;d.sp.material.color.set(now<(e.hit||0)||(hero_&&now<swing+150)?0xffaaaa:0xffffff)}
-C3.aspect=vw/vh;C3.updateProjectionMatrix();const j=8/z;C3.position.set(P.x/T,j,P.y/T+j);C3.lookAt(P.x/T,.5,P.y/T);R3.render(S3,C3)}catch(err){console.error(err);$('hd').checked=false;c.hidden=true;S3=null}}
+const Z=(e.y+(hero_?8:6))/T;const Y=tg(e.x/T,Z);d.sp.position.set(e.x/T,Y,Z);d.sh.position.set(e.x/T,Y+.08,Z-.06);d.sp.material.opacity=1;d.sp.material.color.set(now<(e.hit||0)||(hero_&&now<swing+150)?0xffaaaa:0xffffff)}
+C3.aspect=vw/vh;C3.updateProjectionMatrix();const j=8/z;const hP=tg(P.x/T,P.y/T);C3.position.set(P.x/T,j+hP,P.y/T+j);C3.lookAt(P.x/T,hP+.5,P.y/T);R3.render(S3,C3)}catch(err){console.error(err);$('hd').checked=false;c.hidden=true;S3=null}}
 function drawHero(){const a=A[hero],fc=a.fc||1,fr=a.fr||1,w=a.w*T,h=w*(a.img.height/fr)/(a.img.width/fc),col=P.m?(performance.now()/130|0)%fc:0;
 shadow(x,P.x,P.y+8,w);x.save();x.translate(P.x,P.y+8);if(fr<4)x.scale(P.f,1);frame(x,a,col,fr<4?0:P.d||0,-w/2,-h,w,h);x.restore()}
 let pvi=0;function animPv(){const a=A[pvi];if(!a||(a.fc||1)<2)return;const q=$('pv').getContext('2d'),w=a.img.width/a.fc,h=a.img.height/(a.fr||1),k=Math.min(128/w,128/h);q.imageSmoothingEnabled=false;q.clearRect(0,0,128,128);frame(q,a,(performance.now()/130|0)%a.fc,0,(128-w*k)/2,(128-h*k)/2,w*k,h*k)}
