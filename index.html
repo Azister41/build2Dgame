@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pembuat Game 2D</title>
+<meta name="claude:search" content="Editor peta game 2D top-down bergaya pixel art. Impor asset sendiri dengan pratinjau, lukis tanah dan objek, buat peta acak, lalu mainkan. Tema hijau gelap.">
+<style>
+:root{color-scheme:dark;--bg:#0f1a18;--p:#172623;--l:#2b413b;--t:#dce8df;--a:#e8c872}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--t);font:13px system-ui,sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+header,.bar{display:flex;gap:6px;padding:6px;background:var(--p);border-bottom:1px solid var(--l);overflow-x:auto;align-items:center;flex:none;white-space:nowrap}
+button,input,select,.f{background:var(--bg);color:var(--t);border:1px solid var(--l);border-radius:5px;padding:6px 9px;font:inherit;cursor:pointer}
+input[type=number]{width:64px}
+button.on{background:var(--a);color:#1a1a10}
+main{flex:1;display:flex;min-height:0}
+aside{width:250px;background:var(--p);border-right:1px solid var(--l);overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+.g{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.g button{padding:3px;aspect-ratio:1}
+.g canvas,#pv{width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#pv{height:110px;flex:none}
+#view{flex:1;position:relative;min-width:0;overflow:hidden}
+#c{width:100%;height:100%;display:block;touch-action:none;position:absolute}
+#mm{position:absolute;right:8px;top:8px;width:110px;border:2px solid var(--a);image-rendering:pixelated}
+#pad{position:absolute;left:10px;bottom:10px;display:none;grid-template-columns:repeat(3,48px);gap:4px;touch-action:none}
+#pad button{height:48px;user-select:none}
+#st{position:absolute;right:8px;bottom:8px;background:#000a;padding:3px 7px;border-radius:4px}
+@media(max-width:700px){main{flex-direction:column-reverse}aside{width:100%;height:36%;border:0}.g{grid-template-columns:repeat(6,1fr)}}
+</style></head><body>
+<header>
+<label>Lebar <input id="W" type="number" value="80"></label><label>Tinggi <input id="H" type="number" value="60"></label>
+<label>Seed <input id="seed" type="number" value="7"></label>
+<button id="gen">Buat peta</button><button id="rnd">Acak</button><button id="play">▶ Main</button>
+<button id="save">Simpan proyek</button><label class="f">Buka proyek<input id="load" type="file" accept=".json" hidden></label><button id="png">Ekspor PNG</button>
+</header>
+<div class="bar">
+<button data-t="brush" class="on">Kuas</button><button data-t="erase">Hapus objek</button><button data-t="fill">Isi area</button><button data-t="pan">Geser</button>
+<label>Kuas <select id="bs"><option>1</option><option>3</option><option>5</option></select></label>
+<label>Zoom <input id="zoom" type="range" min="0.25" max="3" step="0.05" value="1"></label>
+</div>
+<main>
+<aside>
+<button id="dir">Muat folder asset</button>
+<label class="f">+ Impor asset (PNG/JPG)<input id="imp" type="file" accept="image/*" multiple hidden></label>
+<label>Jenis <select id="kind"><option value="g">Tanah</option><option value="o">Objek</option><option value="c">Karakter</option></select></label>
+<label>Potong tileset per <input id="cut" type="number" value="0" min="0"> px (0 = utuh)</label>
+<label>Lebar objek/karakter <input id="ow" type="number" value="2" min="1"> petak</label>
+<canvas id="pv" width="128" height="128"></canvas><div id="nm"></div>
+<b>Tanah</b><div class="g" id="g"></div><b>Objek</b><div class="g" id="o"></div><b>Karakter</b><div class="g" id="c_"></div>
+</aside>
+<div id="view"><canvas id="c"></canvas><canvas id="mm"></canvas><div id="st"></div>
+<div id="pad"><i></i><button data-k="w">▲</button><i></i><button data-k="a">◀</button><button data-k="s">▼</button><button data-k="d">▶</button></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id),T=32,cv=$('c'),x=cv.getContext('2d');
+let A=[],W=80,H=60,G=[],O=[],sel=0,hero=0,tool='brush',z=1,cam={x:640,y:480},play=false,P={x:0,y:0,f:1},keys={},mmDirty=true,down=null;
+function mk(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));return c}
+let s=1;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+const ground=(base,dot)=>mk(32,32,q=>{q.fillStyle=base;q.fillRect(0,0,32,32);q.fillStyle=dot;for(let i=0;i<22;i++)q.fillRect(r()*30|0,r()*30|0,2,2)});
+const blob=(q,cx,cy,rad,col)=>{q.fillStyle=col;for(let y=-rad;y<=rad;y+=2){const w=Math.sqrt(rad*rad-y*y)|0;q.fillRect(cx-w,cy+y,w*2,2)}};
+function add(name,kind,img,w){A.push({name,kind,img,w})}
+add('Rumput','g',ground('#4f8f4a','#69a857'),1);add('Tanah','g',ground('#7a6a47','#968258'),1);
+add('Air','g',ground('#2f8f9d','#63bcc2'),1);add('Pasir','g',ground('#c9b274','#dcc98f'),1);
+add('Pohon','o',mk(64,80,q=>{q.fillStyle='#5a3d25';q.fillRect(28,52,8,26);blob(q,32,34,28,'#1e4d2b');blob(q,28,28,20,'#347a3a');blob(q,24,22,9,'#63a44a')}),2);
+add('Cemara','o',mk(48,80,q=>{q.fillStyle='#5a3d25';q.fillRect(21,62,6,16);['#1b4a36','#236045','#2f7a50'].forEach((c,i)=>{q.fillStyle=c;q.beginPath();q.moveTo(24,i*16);q.lineTo(2+i*3,66-i*16);q.lineTo(46-i*3,66-i*16);q.fill()})}),1.5);
+add('Semak','o',mk(32,32,q=>{blob(q,16,19,12,'#2d6b35');blob(q,13,15,7,'#5b9c47')}),1);
+add('Batu','o',mk(32,32,q=>{blob(q,16,20,11,'#6d7378');blob(q,13,16,6,'#9aa0a3')}),1);
+add('Petualang','c',mk(32,40,q=>{[['#3b2340',8,2,16,14],['#f1c7a0',11,10,10,9],['#222',13,13,2,2],['#222',18,13,2,2],['#b5413c',9,19,14,12],['#2c3550',10,31,5,8],['#2c3550',17,31,5,8]].forEach(([c,...b])=>{q.fillStyle=c;q.fillRect(...b)})}),1);
+sel=0;hero=8;
+function palette(){for(const [k,id] of [['g','g'],['o','o'],['c','c_']]){$(id).innerHTML='';A.forEach((a,i)=>{if(a.kind!==k)return;const b=document.createElement('button');b.title=a.name;if(i===sel||i===hero)b.className='on';b.appendChild(mk(a.img.width,a.img.height,q=>q.drawImage(a.img,0,0)));b.onclick=()=>{if(k==='c')hero=i;else sel=i;preview(i);palette()};$(id).appendChild(b)})}}
+function preview(i){const a=A[i],q=$('pv').getContext('2d'),k=Math.min(128/a.img.width,128/a.img.height);q.imageSmoothingEnabled=false;q.clearRect(0,0,128,128);q.drawImage(a.img,(128-a.img.width*k)/2,(128-a.img.height*k)/2,a.img.width*k,a.img.height*k);$('nm').textContent=a.name}
+function gen(){W=Math.min(300,Math.max(10,+$('W').value|0));H=Math.min(300,Math.max(10,+$('H').value|0));s=(Math.abs(+$('seed').value|0)%2147483646)+1;r();r();
+G=Array(W*H).fill(0);O=Array(W*H).fill(-1);
+for(let n=0;n<W*H/600+2;n++){let cx=r()*W,cy=r()*H,rad=2+r()*5;for(let i=0;i<W*H;i++){const d=Math.hypot(i%W-cx,(i/W|0)-cy);if(d<rad)G[i]=2;else if(d<rad+1.5&&G[i]!==2)G[i]=3}}
+for(let p=0;p<2;p++){let t=(p?W:H)*(.3+r()*.4)|0;for(let u=0;u<(p?H:W);u++){t+=r()<.2?(r()<.5?-1:1):0;for(let k=0;k<3;k++){const i=p?u*W+t+k:(t+k)*W+u;if(i>=0&&i<W*H)G[i]=1}}}
+let T2=A.flatMap((a,i)=>/^(pohon|pepohonan)\//.test(a.name)?[i]:[]);if(!T2.length)T2=[4,5,6,7];
+for(let i=0;i<W*H;i++)if(G[i]===0&&r()<.14)O[i]=T2[r()*T2.length|0];
+spawn();cam={x:W*16,y:H*16};mmDirty=true}
+function solid(px,py){const tx=px/T|0,ty=py/T|0;return px<0||py<0||tx>=W||ty>=H||O[ty*W+tx]>=0||/(^|\/)air/i.test(A[G[ty*W+tx]].name)}
+function spawn(){P.x=W*16;P.y=H*16;for(let n=0;n<5000&&solid(P.x,P.y);n++){P.x=r()*W*T;P.y=r()*H*T}}
+function drawObj(a,cx,by){const w=a.w*T,h=w*a.img.height/a.img.width;x.drawImage(a.img,cx-w/2,by-h,w,h)}
+function loop(){const v=$('view'),vw=v.clientWidth,vh=v.clientHeight;if(cv.width!==vw||cv.height!==vh){cv.width=vw;cv.height=vh}
+if(play){let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(dx)P.f=dx;if(!solid(P.x+dx*3+dx*8,P.y))P.x+=dx*3;if(!solid(P.x,P.y+dy*3+dy*4))P.y+=dy*3;cam={x:P.x,y:P.y}}
+x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,vw,vh);x.imageSmoothingEnabled=false;x.setTransform(z,0,0,z,Math.round(vw/2-cam.x*z),Math.round(vh/2-cam.y*z));
+const x0=Math.max(0,(cam.x-vw/2/z)/T-4|0),x1=Math.min(W,(cam.x+vw/2/z)/T+5|0),y0=Math.max(0,(cam.y-vh/2/z)/T-2|0),y1=Math.min(H,(cam.y+vh/2/z)/T+10|0);
+for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++)x.drawImage(A[G[j*W+i]].img,i*T,j*T,T+.5,T+.5);
+for(let j=y0;j<y1;j++){for(let i=x0;i<x1;i++){const o=O[j*W+i];if(o>=0)drawObj(A[o],i*T+16,j*T+T)}
+if(play&&(P.y/T|0)===j){const a=A[hero];x.save();x.translate(P.x,0);x.scale(P.f,1);drawObj(a,0,P.y+8);x.restore()}}
+if(mmDirty){const m=$('mm');m.width=W;m.height=H;const q=m.getContext('2d');for(let i=0;i<W*H;i++){q.drawImage(A[G[i]].img,i%W,i/W|0,1,1);if(O[i]>=0)q.drawImage(A[O[i]].img,i%W,i/W|0,1,1)}mmDirty=false}
+$('st').textContent=W+'×'+H+(play?' · WASD / tombol panah':'');requestAnimationFrame(loop)}
+const cell=e=>{const b=cv.getBoundingClientRect();return[Math.floor(((e.clientX-b.left-b.width/2)/z+cam.x)/T),Math.floor(((e.clientY-b.top-b.height/2)/z+cam.y)/T)]};
+function paint(e){const [cx,cy]=cell(e),a=A[sel],L=a.kind==='g'?G:O,n=+$('bs').value,h=n/2|0;if(cx<0||cy<0||cx>=W||cy>=H)return;
+if(tool==='fill'){const from=L[cy*W+cx];if(from===sel)return;const st=[cy*W+cx];while(st.length){const i=st.pop();if(L[i]!==from)continue;L[i]=sel;const X=i%W;if(X)st.push(i-1);if(X<W-1)st.push(i+1);if(i>=W)st.push(i-W);if(i<W*(H-1))st.push(i+W)}}
+else for(let j=cy-h;j<=cy+h;j++)for(let i=cx-h;i<=cx+h;i++)if(i>=0&&j>=0&&i<W&&j<H){if(tool==='erase')O[j*W+i]=-1;else L[j*W+i]=sel}
+mmDirty=true}
+cv.onpointerdown=e=>{if(play)return;down={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);if(tool!=='pan')paint(e)};
+cv.onpointermove=e=>{if(!down)return;if(tool==='pan'){cam.x-=(e.clientX-down.x)/z;cam.y-=(e.clientY-down.y)/z;down={x:e.clientX,y:e.clientY}}else if(tool!=='fill')paint(e)};
+cv.onpointerup=cv.onpointercancel=()=>down=null;
+const setZ=v=>{z=Math.min(3,Math.max(.25,v));$('zoom').value=z};
+cv.onwheel=e=>{e.preventDefault();setZ(z-e.deltaY*.001)};$('zoom').oninput=e=>setZ(+e.target.value);
+$('mm').onclick=e=>{const b=e.target.getBoundingClientRect();cam={x:(e.clientX-b.left)/b.width*W*T,y:(e.clientY-b.top)/b.height*H*T}};
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{tool=b.dataset.t;document.querySelectorAll('[data-t]').forEach(c=>c.classList.toggle('on',c===b))});
+onkeydown=e=>{if(e.target.tagName==='INPUT')return;keys[e.key.toLowerCase()]=1;if(play&&e.key.startsWith('Arrow'))e.preventDefault()};onkeyup=e=>keys[e.key.toLowerCase()]=0;
+document.querySelectorAll('[data-k]').forEach(b=>{b.onpointerdown=()=>keys[b.dataset.k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>keys[b.dataset.k]=0});
+$('play').onclick=e=>{play=!play;keys={};if(play&&solid(P.x,P.y))spawn();e.target.textContent=play?'■ Berhenti':'▶ Main';e.target.blur();$('pad').style.display=play?'grid':'none'};
+$('gen').onclick=()=>{if(confirm===null||1)gen()};$('rnd').onclick=()=>{$('seed').value=Math.random()*1e6|0;gen()};
+const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src});
+$('imp').onchange=async e=>{const kind=$('kind').value,cut=+$('cut').value|0,ow=Math.max(1,+$('ow').value||2);
+for(const f of e.target.files){const url=URL.createObjectURL(f);try{const im=await loadImg(url),cw=cut||im.width,ch=cut||im.height;let n=0;
+for(let j=0;j+ch<=im.height;j+=ch)for(let i=0;i+cw<=im.width&&n<200;i+=cw){const k=Math.min(1,256/Math.max(cw,ch)),c=mk(Math.max(1,cw*k|0),Math.max(1,ch*k|0),q=>q.drawImage(im,i,j,cw,ch,0,0,cw*k,ch*k));
+const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;if(!d.some((v,p)=>p%4===3&&v))continue;add(f.name+(cut?' #'+n:''),kind,c,kind==='g'?1:ow);n++}
+if(n){if(kind==='c')hero=A.length-n;else sel=A.length-n;preview(A.length-n)}else $('nm').textContent='Tidak ada potongan: cek ukuran px.'}catch(_){$('nm').textContent=f.name+' tidak bisa dibuka.'}URL.revokeObjectURL(url)}
+e.target.value='';mmDirty=true;palette()};
+async function saveFile(filename,blobData){const d=window.claude&&await window.claude.use('downloads');
+try{if(d)await d.save({filename,data:blobData});else{const a=document.createElement('a');a.href=URL.createObjectURL(blobData);a.download=filename;a.click()}}catch(_){$('nm').textContent='Penyimpanan dibatalkan.'}}
+$('save').onclick=()=>saveFile('proyek-game.json',new Blob([JSON.stringify({W,H,G,O,hero,A:A.map(a=>({...a,img:a.img.toDataURL()}))})],{type:'application/json'}));
+$('load').onchange=async e=>{try{const p=JSON.parse(await e.target.files[0].text());const list=await Promise.all(p.A.map(async a=>{const i=await loadImg(a.img);return{...a,img:mk(i.width,i.height,q=>q.drawImage(i,0,0))}}));A=list;({W,H,G,O,hero}=p);sel=0;$('W').value=W;$('H').value=H;cam={x:W*16,y:H*16};spawn();mmDirty=true;palette();preview(0)}catch(_){$('nm').textContent='File proyek tidak valid.'}e.target.value=''};
+$('png').onclick=()=>{const k=Math.min(1,4096/(Math.max(W,H)*T)),c=mk(W*T*k,H*T*k,q=>{q.scale(k,k);q.imageSmoothingEnabled=false;G.forEach((g,i)=>q.drawImage(A[g].img,i%W*T,(i/W|0)*T,T,T));O.forEach((o,i)=>{if(o<0)return;const a=A[o],w=a.w*T,h=w*a.img.height/a.img.width;q.drawImage(a.img,i%W*T+16-w/2,(i/W|0)*T+T-h,w,h)})});c.toBlob(b=>saveFile('peta.png',b))};
+const FOLDER={tanah:['g',1],pohon:['o',2],pepohonan:['o',3],pagar:['o',1],bangunan:['o',4],karakter:['c',1]},IMG=/\.(png|jpe?g|webp|gif)$/i,BASE={rumput:0,tanah:1,air:2,pasir:3};
+async function daftar(){
+if(location.hostname.endsWith('.github.io')){const user=location.hostname.split('.')[0],seg=location.pathname.split('/').slice(1,-1);
+for(const [repo,sub] of [[seg[0],seg.slice(1)],[location.hostname,seg]]){if(!repo)continue;
+const res=await fetch(`https://api.github.com/repos/${user}/${repo}/git/trees/HEAD?recursive=1`);if(!res.ok)continue;
+const pre=[...sub.map(decodeURIComponent),'asset',''].join('/'),out={};
+for(const f of (await res.json()).tree){if(!f.path.startsWith(pre)||!IMG.test(f.path))continue;const [d,...n]=f.path.slice(pre.length).split('/');if(n.length)(out[d]??=[]).push(n.join('/'))}
+if(Object.keys(out).length)return out}}
+try{const res=await fetch('asset/daftar.json',{cache:'no-store'});if(res.ok)return await res.json()}catch(_){}
+const out={};for(const d in FOLDER){try{const res=await fetch(`asset/${d}/`);if(!res.ok)continue;const doc=new DOMParser().parseFromString(await res.text(),'text/html');out[d]=[...doc.querySelectorAll('a[href]')].map(a=>decodeURIComponent(a.getAttribute('href').split('/').pop())).filter(n=>IMG.test(n))}catch(_){}}
+return out}
+async function muat(){$('nm').textContent='Memuat asset…';let n=0,gagal=0;
+try{const list=await daftar();for(const d in FOLDER)for(const file of list[d]||[]){const name=d+'/'+file;if(A.some(a=>a.name===name))continue;
+try{const im=await loadImg(['asset',d,...file.split('/')].map(encodeURIComponent).join('/')),k=Math.min(1,256/Math.max(im.width,im.height)),c=mk(Math.max(1,im.width*k|0),Math.max(1,im.height*k|0),q=>q.drawImage(im,0,0,im.width*k,im.height*k));
+add(name,FOLDER[d][0],c,FOLDER[d][1]);const b=d==='tanah'&&BASE[file.replace(IMG,'').toLowerCase()];if(typeof b==='number')A[b].img=c;n++}catch(_){gagal++}}}catch(_){}
+palette();mmDirty=true;$('nm').textContent=n?n+' asset dimuat'+(gagal?', '+gagal+' gagal':''):'Tidak ada asset baru. Buka lewat GitHub Pages atau server lokal.';return n}
+$('dir').onclick=muat;
+gen();palette();preview(0);loop();muat().then(n=>{if(n)gen()});
+</script></body></html>
