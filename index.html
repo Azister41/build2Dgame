@@ -40,7 +40,7 @@ aside{width:250px;background:var(--p);border-right:1px solid var(--l);overflow:a
 </div>
 <main>
 <aside>
-<label>Bayangan <input id="sh" type="checkbox" checked></label><label>HD 3D <input id="hd" type="checkbox"></label><label>Tinggi pohon <input id="tp" type="range" min="1" max="3" step="0.1" value="1.6" style="width:100%" oninput="buang()"></label><label>Bukit (HD) <input id="bk" type="range" min="0" max="3" step="0.1" value="1.5" style="width:100%" oninput="buang()"></label><label>Tanah halus <input id="th" type="checkbox" checked onchange="mmDirty=true"></label><label>Tekstur per <input id="sk" type="number" value="2" min="1" max="4" style="width:50px" onchange="mmDirty=true"> petak</label><button id="dir">Muat folder asset</button>
+<label>Bayangan <input id="sh" type="checkbox" checked></label><label>HD 3D (kamera 3D) <input id="hd" type="checkbox" checked></label><label>Kamera GTA <input id="gta" type="checkbox" checked></label><label>Tinggi pohon <input id="tp" type="range" min="1" max="3" step="0.1" value="1.6" style="width:100%" oninput="buang()"></label><label>Bukit (HD) <input id="bk" type="range" min="0" max="3" step="0.1" value="1.5" style="width:100%" oninput="buang()"></label><label>Tanah halus <input id="th" type="checkbox" checked onchange="mmDirty=true"></label><label>Tekstur per <input id="sk" type="number" value="2" min="1" max="4" style="width:50px" onchange="mmDirty=true"> petak</label><button id="dir">Muat folder asset</button>
 <label class="f">+ Impor asset (PNG/JPG)<input id="imp" type="file" accept="image/*" multiple hidden></label>
 <label>Jenis <select id="kind"><option value="g">Tanah</option><option value="o">Objek</option><option value="c">Karakter</option><option value="m">Musuh</option><option value="n">NPC</option></select></label>
 <label>Potong tileset per <input id="cut" type="number" value="0" min="0"> px (0 = utuh)</label>
@@ -77,7 +77,7 @@ add('Warga','n',mk(32,40,q=>{[['#d9a441',7,3,18,5],['#f1c7a0',11,8,10,11],['#222
 sel=0;hero=8;
 function rapikan(a){if(a.kind==='g')return;const fr=a.fr||1,w=a.img.width,fh=Math.floor(a.img.height/fr);if(!fh)return;
 const d=a.img.getContext('2d').getImageData(0,0,w,a.img.height).data;let h=0;
-for(let r=0;r<fr;r++)for(let y=fh-1;y>=h;y--){let isi=false;for(let X=0;X<w;X++)if(d[((r*fh+y)*w+X)*4+3]>100){isi=true;break}if(isi){h=y+1;break}}
+for(let r=0;r<fr;r++)for(let y=fh-1;y>=h;y--){let isi=false;for(let X=0;X<w;X++)if(d[((r*fh+y)*w+X)*4+3]>20){isi=true;break}if(isi){h=y+1;break}}
 if(!h||h===fh)return;const lama=a.img;a.img=mk(w,h*fr,q=>{for(let r=0;r<fr;r++)q.drawImage(lama,0,r*fh,w,h,0,r*h,w,h)})}
 function palette(){for(const [k,id] of [['g','g'],['o','o'],['c','c_'],['m','m_'],['n','n_']]){$(id).innerHTML='';A.forEach((a,i)=>{if(a.kind!==k)return;const b=document.createElement('button');b.title=a.name;if(i===sel||i===hero)b.className='on';b.appendChild(mk(a.img.width/(a.fc||1),a.img.height/(a.fr||1),q=>q.drawImage(a.img,0,0)));b.onclick=()=>{if(k==='c')hero=i;else sel=i;preview(i);palette()};$(id).appendChild(b)})}}
 function preview(i){pvi=i;const a=A[i],q=$('pv').getContext('2d'),k=Math.min(128/a.img.width,128/a.img.height);q.imageSmoothingEnabled=false;q.clearRect(0,0,128,128);q.drawImage(a.img,(128-a.img.width*k)/2,(128-a.img.height*k)/2,a.img.width*k,a.img.height*k);$('nm').textContent=a.name}
@@ -94,7 +94,7 @@ function frame(q,a,col,row,dx,dy,dw,dh){const w=a.img.width/(a.fc||1),h=a.img.he
 function env(q,a,dx,dy,dw,dh){const c=a.fc||1,n=(performance.now()/220|0)%(c*(a.fr||1));frame(q,a,n%c,n/c|0,dx,dy,dw,dh)}
 function shadow(q,cx,by,w){if(!$('sh').checked)return;q.fillStyle='rgba(0,0,0,.28)';q.beginPath();q.ellipse(cx,by-2,w*.34,w*.12,0,0,7);q.fill()}
 const lw=a=>a.w*(/^(pohon|pepohonan)\/|^(Pohon|Cemara)$/.test(a.name)?+$('tp').value:1);
-function drawEnv(a,cx,by){const w=lw(a)*T,h=w*(a.img.height/(a.fr||1))/(a.img.width/(a.fc||1));shadow(x,cx,by,w);x.save();x.translate(cx,by);
+function drawEnv(a,cx,by){const w=lw(a)*T,h=w*(a.img.height/(a.fr||1))/(a.img.width/(a.fc||1));if(a.w<6)shadow(x,cx,by,w);x.save();x.translate(cx,by);
 if((a.fc||1)*(a.fr||1)<2&&/^(pohon|pepohonan)\/|^(Pohon|Cemara|Semak)$/.test(a.name))x.transform(1,0,Math.sin(performance.now()/700+cx+by)*.035,1,0,0);
 env(x,a,-w/2,-h,w,h);x.restore()}
 let M=[],E=[],hp=5,hurt=0,swing=0,msg='';
@@ -127,7 +127,7 @@ const amp=+$('bk').value;HM=d.map((v,k)=>noise(k%n/7,(k/n|0)/7)*amp*v/5)}
 function tg(x,z){const X=Math.max(0,Math.min(W-.001,x)),Z=Math.max(0,Math.min(H-.001,z)),i=X|0,j=Z|0,u=X-i,v=Z-j,k=j*(W+1)+i;
 return(HM[k]*(1-u)+HM[k+1]*u)*(1-v)+(HM[k+W+1]*(1-u)+HM[k+W+2]*u)*v}
 function layar(e){const c=Math.cos(yaw),s=Math.sin(yaw),v=[[0,1],[-1,0],[1,0],[0,-1]][e.d||0],sx=v[0]*c-v[1]*s,sz=v[0]*s+v[1]*c;let f=e.f;if(e.dx){const k=e.dx*c-e.dy*s;if(k)f=k>0?1:-1}else if(Math.abs(sx)>.3)f=sx>0?1:-1;return{d:Math.abs(sx)>Math.abs(sz)?(sx<0?1:2):(sz<0?3:0),f}}
-function bangun(){S3=new THREE.Scene();S3.background=new THREE.Color(0x9ac7d8);S3.fog=new THREE.Fog(0x9ac7d8,14,34);C3=new THREE.PerspectiveCamera(45,1,.1,100);dyn=new Map();shared=new Map();geo=new THREE.CircleGeometry(1,20);
+function bangun(){S3=new THREE.Scene();S3.background=new THREE.Color(0x9ac7d8);S3.fog=new THREE.Fog(0x9ac7d8,12,40);C3=new THREE.PerspectiveCamera(45,1,.1,100);dyn=new Map();shared=new Map();geo=new THREE.CircleGeometry(1,20);
 {const sun=new THREE.DirectionalLight(0xfff0d1,1.9);sun.position.set(16,28,18);const rim=new THREE.DirectionalLight(0xb4c8e0,.45);rim.position.set(-18,12,-16);S3.add(new THREE.AmbientLight(0xffffff,1.4),new THREE.HemisphereLight(0xf2f6ff,0x5c6648,.6),sun,rim)}
 const k=Math.min(64,4096/Math.max(W,H)),g=mk(W*k,H*k,q=>{q.imageSmoothingEnabled=false;G.forEach((n,i)=>frame(q,A[n],0,0,i%W*k,(i/W|0)*k,k+.5,k+.5));hiasan(q,W*k,H*k)}),gt=tex(g);gt.anisotropy=R3.capabilities.getMaxAnisotropy();
 hitungTinggi();const pg=new THREE.PlaneGeometry(W,H,W,H),warna=[];
@@ -144,7 +144,9 @@ for(const e of list){const hero_=e===P,a=hero_?pose():A[e.a],fc=a.fc||1,fr=a.fr|
 if(hero_&&d.a!==a){d.t.dispose();d.t=tex(a.img);d.sp.material.map=d.t;d.a=a;const [u,v]=ukur(a);d.sp.scale.set(u,v,1);d.sh.visible=$('sh').checked&&!a.name.includes('_die_')}
 const ee=hero_||!yaw?e:layar(e),col=hero_?kolom(a):e.n&&fr>=4?0:(now/160|0)%fc;setFrame(d.t,a,col,baris(ee,fr),fr<4&&ee.f<0);
 const Z=(e.y+(hero_?8:6))/T;const Y=tg(e.x/T,Z);d.sp.position.set(e.x/T,Y+(hero_?bob()/T:0),Z);d.sh.position.set(e.x/T,Y+.08,Z-.06);d.sp.material.opacity=1;d.sp.material.color.set(now<(e.hit||0)||(hero_&&now<swing+150)?0xffaaaa:0xffffff)}
-C3.aspect=vw/vh;C3.updateProjectionMatrix();const j=8/z;const hP=tg(P.x/T,P.y/T);C3.position.set(P.x/T+Math.sin(yaw)*j,j+hP,P.y/T+Math.cos(yaw)*j);C3.lookAt(P.x/T,hP+.5,P.y/T);R3.render(S3,C3)}catch(err){console.error(err);$('hd').checked=false;c.hidden=true;on3=false;S3=null}}
+const g3=$('gta').checked,hP=tg(P.x/T,P.y/T),sy=Math.sin(yaw),cy=Math.cos(yaw);C3.aspect=vw/vh;C3.fov=g3?62:45;C3.updateProjectionMatrix();
+if(g3){const bk=6.5/z,hh=2.4/z;C3.position.set(P.x/T+sy*bk,hP+hh+.6,P.y/T+cy*bk);C3.lookAt(P.x/T-sy*2.8,hP+1.1,P.y/T-cy*2.8)}
+else{const j=8/z;C3.position.set(P.x/T+sy*j,j+hP,P.y/T+cy*j);C3.lookAt(P.x/T,hP+.5,P.y/T)}R3.render(S3,C3)}catch(err){console.error(err);$('hd').checked=false;c.hidden=true;on3=false;S3=null}}
 const bob=()=>P.m?Math.abs(Math.sin(performance.now()*Math.PI/300))*2.5:0;
 const baris=(e,fr)=>fr<4?0:fr<8?e.d||0:e.d8??[0,6,2,4][e.d||0];
 const kunci=n=>n.replace(/(_idle|_hurt|_die)?_\d+x\d+\.\w+.*$/i,'');
@@ -181,7 +183,7 @@ if(!a.name.includes('_die_'))shadow(x,P.x,P.y+8,A[hero].w*T);x.save();x.translat
 let pvi=0;function animPv(){const a=A[pvi];if(!a||(a.fc||1)<2)return;const q=$('pv').getContext('2d'),w=a.img.width/a.fc,h=a.img.height/(a.fr||1),k=Math.min(128/w,128/h);q.imageSmoothingEnabled=false;q.clearRect(0,0,128,128);frame(q,a,(performance.now()/130|0)%a.fc,0,(128-w*k)/2,(128-h*k)/2,w*k,h*k)}
 function drawObj(a,cx,by){const w=a.w*T,h=w*a.img.height/a.img.width;x.drawImage(a.img,cx-w/2,by-h,w,h)}
 function loop(){const v=$('view'),vw=v.clientWidth,vh=v.clientHeight;if(cv.width!==vw||cv.height!==vh){cv.width=vw;cv.height=vh}
-if(play){let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(mati)dx=dy=0;let mx=dx,my=dy;if(on3){if(keys.q)yaw-=.04;if(keys.r)yaw+=.04;if(yaw&&(dx||dy)){const c=Math.cos(yaw),s=Math.sin(yaw);mx=dx*c+dy*s;my=-dx*s+dy*c}}if(dx)P.f=dx;if(dx||dy)P.d8=[[5,4,3],[6,0,2],[7,0,1]][dy+1][dx+1];P.m=!!(dx||dy);if(dy)P.d=dy>0?0:3;if(dx)P.d=dx<0?1:2;if(!solid(P.x+mx*2+mx*8,P.y))P.x+=mx*2;if(!solid(P.x,P.y+my*2+my*4))P.y+=my*2;gerak();if(talk&&Math.hypot(talk.x-P.x,talk.y-P.y)>T*2.2)tutup();cam={x:P.x,y:P.y}}
+if(play){let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(mati)dx=dy=0;let mx=dx,my=dy;if(on3){if(keys.q)yaw-=.04;if(keys.r)yaw+=.04;if($('gta').checked&&!mati){yaw-=dx*.045;dx=0;mx=0}if(yaw&&(dx||dy)){const c=Math.cos(yaw),s=Math.sin(yaw);mx=dx*c+dy*s;my=-dx*s+dy*c}}if(dx)P.f=dx;if(dx||dy)P.d8=[[5,4,3],[6,0,2],[7,0,1]][dy+1][dx+1];P.m=!!(dx||dy);if(dy)P.d=dy>0?0:3;if(dx)P.d=dx<0?1:2;if(!solid(P.x+mx*2+mx*8,P.y))P.x+=mx*2;if(!solid(P.x,P.y+my*2+my*4))P.y+=my*2;gerak();if(talk&&Math.hypot(talk.x-P.x,talk.y-P.y)>T*2.2)tutup();cam={x:P.x,y:P.y}}
 x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,vw,vh);x.imageSmoothingEnabled=false;x.setTransform(z,0,0,z,Math.round(vw/2-cam.x*z),Math.round(vh/2-cam.y*z));
 const x0=Math.max(0,(cam.x-vw/2/z)/T-4|0),x1=Math.min(W,(cam.x+vw/2/z)/T+5|0),y0=Math.max(0,(cam.y-vh/2/z)/T-2|0),y1=Math.min(H,(cam.y+vh/2/z)/T+22|0);
 for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++)ubin(x,G[j*W+i],i,j,i*T,j*T,T+.5);
@@ -221,7 +223,7 @@ async function saveFile(filename,blobData){const d=window.claude&&await window.c
 try{if(d)await d.save({filename,data:blobData});else{const a=document.createElement('a');a.href=URL.createObjectURL(blobData);a.download=filename;a.click()}}catch(_){$('nm').textContent='Penyimpanan dibatalkan.'}}
 $('save').onclick=()=>saveFile('proyek-game.json',new Blob([JSON.stringify({W,H,G,O,M,hero,A:A.map(a=>({...a,img:a.img.toDataURL()}))})],{type:'application/json'}));
 $('load').onchange=async e=>{try{const p=JSON.parse(await e.target.files[0].text());const list=await Promise.all(p.A.map(async a=>{const i=await loadImg(a.img);return{...a,img:mk(i.width,i.height,q=>q.drawImage(i,0,0))}}));A=list;A.forEach(rapikan);({W,H,G,O,hero}=p);M=p.M||[];sel=0;$('W').value=W;$('H').value=H;cam={x:W*16,y:H*16};spawn();mmDirty=true;palette();preview(0)}catch(_){$('nm').textContent='File proyek tidak valid.'}e.target.value=''};
-$('png').onclick=()=>{const k=Math.min(1,4096/(Math.max(W,H)*T)),c=mk(W*T*k,H*T*k,q=>{q.scale(k,k);q.imageSmoothingEnabled=false;G.forEach((g,i)=>ubin(q,g,i%W,i/W|0,i%W*T,(i/W|0)*T,T));hiasan(q,W*T,H*T);O.forEach((o,i)=>{if(o<0)return;const a=A[o],w=lw(a)*T,h=w*(a.img.height/(a.fr||1))/(a.img.width/(a.fc||1));shadow(q,i%W*T+16,(i/W|0)*T+T,w);frame(q,a,0,0,i%W*T+16-w/2,(i/W|0)*T+T-h,w,h)})});c.toBlob(b=>saveFile('peta.png',b))};
+$('png').onclick=()=>{const k=Math.min(1,4096/(Math.max(W,H)*T)),c=mk(W*T*k,H*T*k,q=>{q.scale(k,k);q.imageSmoothingEnabled=false;G.forEach((g,i)=>ubin(q,g,i%W,i/W|0,i%W*T,(i/W|0)*T,T));hiasan(q,W*T,H*T);O.forEach((o,i)=>{if(o<0)return;const a=A[o],w=lw(a)*T,h=w*(a.img.height/(a.fr||1))/(a.img.width/(a.fc||1));if(a.w<6)shadow(q,i%W*T+16,(i/W|0)*T+T,w);frame(q,a,0,0,i%W*T+16-w/2,(i/W|0)*T+T-h,w,h)})});c.toBlob(b=>saveFile('peta.png',b))};
 const FOLDER={tanah:['g',1],pohon:['o',2],pepohonan:['o',3],pagar:['o',1],bangunan:['o',4],karakter:['c',1],musuh:['m',1],npc:['n',1]},IMG=/\.(png|jpe?g|webp|gif)$/i,BASE={rumput:0,tanah:1,air:2,pasir:3};
 async function daftar(){
 if(location.hostname.endsWith('.github.io')){const user=location.hostname.split('.')[0],seg=location.pathname.split('/').slice(1,-1);
