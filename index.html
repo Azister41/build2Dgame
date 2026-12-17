@@ -133,7 +133,23 @@ const k=Math.min(64,4096/Math.max(W,H)),g=mk(W*k,H*k,q=>{q.imageSmoothingEnabled
 hitungTinggi();const pg=new THREE.PlaneGeometry(W,H,W,H),warna=[];
 for(let k=0;k<HM.length;k++){pg.attributes.position.setZ(k,HM[k]);const X=k%(W+1),Y=k/(W+1)|0,c=Math.max(.6,Math.min(1,.85+(tg(X+1,Y+1)-tg(X-1,Y-1))*.3));warna.push(c,c,c)}
 pg.setAttribute('color',new THREE.Float32BufferAttribute(warna,3));
-const tanah=new THREE.Mesh(pg,new THREE.MeshBasicMaterial({map:gt,vertexColors:true}));tanah.rotation.x=-Math.PI/2;tanah.position.set(W/2,-.01,H/2);S3.add(tanah);
+/* TANAH & RUMPUT FLEKSIBEL: tekstur tanah/rumput ditempel per titik dengan tepi lembut */
+gt.colorSpace=THREE.NoColorSpace;gt.needsUpdate=true;
+const nV=(W+1)*(H+1),aG=new Float32Array(nV),aM=new Float32Array(nV),aS=new Float32Array(nV);
+const ss=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+const tanahA=A.find(a=>a.kind==='g'&&/tanah|soil|dirt/i.test(a.name))||A[1],rumputA=A.find(a=>a.kind==='g'&&/rumput|grass/i.test(a.name))||A[0];
+const tekstur=img=>{const t=new THREE.CanvasTexture(img);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.NoColorSpace;return t};
+for(let v=0;v<nV;v++){const X=v%(W+1),Y=v/(W+1)|0;let L=0,Gr=0,c=0;
+for(const[i,j]of[[X-1,Y-1],[X,Y-1],[X-1,Y],[X,Y]]){if(i<0||j<0||i>=W||j>=H)continue;c++;const p=urut(G[j*W+i]);if(p>=2){L++;if(p===3)Gr++}}
+aM[v]=c?L/c:0;
+const gf=L?Gr/L:0,q=gf+(noise(X/3,Y/3)-.5)*.6;aG[v]=ss((q-.4)/.3);aS[v]=warna[v*3]}
+pg.setAttribute('aG',new THREE.BufferAttribute(aG,1));pg.setAttribute('aM',new THREE.BufferAttribute(aM,1));pg.setAttribute('aS',new THREE.BufferAttribute(aS,1));
+const tanahMat=new THREE.ShaderMaterial({uniforms:{uMap:{value:gt},uSoil:{value:tekstur(tanahA.img)},uGrass:{value:tekstur(rumputA.img)}},
+vertexShader:`attribute float aG;attribute float aM;attribute float aS;varying vec2 vUv;varying vec2 vW;varying float vG;varying float vM;varying float vS;
+void main(){vUv=uv;vec4 wp=modelMatrix*vec4(position,1.0);vW=wp.xz;vG=aG;vM=aM;vS=aS;gl_Position=projectionMatrix*viewMatrix*wp;}`,
+fragmentShader:`uniform sampler2D uMap;uniform sampler2D uSoil;uniform sampler2D uGrass;varying vec2 vUv;varying vec2 vW;varying float vG;varying float vM;varying float vS;
+void main(){vec3 base=texture2D(uMap,vUv).rgb;vec3 tanah=mix(texture2D(uSoil,vW).rgb,texture2D(uGrass,vW).rgb,vG);vec3 col=mix(base,tanah,vM);gl_FragColor=vec4(col*vS,1.0);}`});
+const tanah=new THREE.Mesh(pg,tanahMat);tanah.rotation.x=-Math.PI/2;tanah.position.set(W/2,-.01,H/2);S3.add(tanah);
 O.forEach((o,i)=>{if(o<0)return;const a=A[o],X=i%W+.5,Z=(i/W|0)+1;if(/amfiteater_kuno/.test(a.name)&&typeof amfiteater==='function'){try{const g=amfiteater(),sc=lw(a)/27.2;g.scale.setScalar(sc);let hm=0;for(const[u,v]of[[0,-6.5],[-4,-4],[4,-4],[0,-10],[0,-1]])hm=Math.max(hm,tg(X+u,Z+v));g.position.set(X,hm+.05,Z-12.8*sc);S3.add(g);return}catch(err){console.error(err)}}if(!shared.has(a))shared.set(a,tex(a.img));const Y=tg(X,Z-.06);sprite(shared.get(a),a).position.set(X,Y,Z);bayang(lw(a)).position.set(X,Y+.07,Z-.06)})}
 function render3(){const c=$('c3'),on=play&&$('hd').checked&&!!window.THREE;c.hidden=!on;on3=on;$('rot').style.display=on?'flex':'none';if(!on){buang();return}
 try{R3??=new THREE.WebGLRenderer({canvas:c,antialias:true});if(!S3)bangun();
