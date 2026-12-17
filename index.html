@@ -69,6 +69,63 @@
             box-shadow: 0 4px 14px rgba(153, 27, 27, 0.35);
         }
 
+        /* Tombol Fly / Terbang (di sebelah kiri Attack) */
+        #btn-fly {
+            touch-action: none;
+            background: radial-gradient(circle at 35% 30%, rgba(190, 18, 60, 0.85), rgba(136, 19, 55, 0.9) 68%, rgba(56, 10, 26, 0.95));
+            border: 2px solid rgba(253, 164, 175, 0.55);
+            box-shadow: 0 6px 20px rgba(190, 18, 60, 0.42), inset 0 2px 6px rgba(255, 255, 255, 0.25);
+            transition: transform 0.15s ease, box-shadow 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+        }
+        #btn-fly:active {
+            transform: scale(0.9);
+        }
+        #btn-fly.fly-active {
+            background: radial-gradient(circle at 35% 30%, rgba(255, 59, 92, 0.98), rgba(220, 38, 38, 0.96) 65%, rgba(127, 29, 29, 0.98));
+            border-color: rgba(255, 228, 230, 0.95);
+            box-shadow: 0 0 26px rgba(255, 59, 92, 0.88), inset 0 2px 10px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Tombol Settings & Popup Grafis (Kanan Atas) */
+        #btn-settings {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+            transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+        #btn-settings:hover {
+            background: rgba(30, 41, 59, 0.78);
+            border-color: rgba(251, 113, 133, 0.55);
+        }
+        #btn-settings:active {
+            transform: scale(0.92) rotate(25deg);
+        }
+        #settings-popup {
+            background: rgba(10, 15, 30, 0.86);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.32);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+            transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+        }
+        #settings-popup.hidden-popup {
+            opacity: 0;
+            transform: translateY(-8px) scale(0.95);
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .gfx-btn {
+            transition: all 0.18s ease;
+        }
+        .gfx-btn.active-gfx {
+            background: linear-gradient(135deg, #e11d48, #b91c1c);
+            color: #fff;
+            border-color: rgba(254, 202, 202, 0.8);
+            box-shadow: 0 0 14px rgba(225, 29, 72, 0.45);
+        }
+
         /* Ikon Bubble Percakapan di Atas NPC */
         #speech-bubble-btn {
             position: fixed;
@@ -132,6 +189,29 @@
         <p class="text-sm font-medium tracking-wide text-slate-300">Membangun Diorama Malam...</p>
     </div>
 
+    <!-- Tombol Settings Grafis Minimalis (Kanan Atas) -->
+    <div class="fixed top-4 right-4 z-30 flex flex-col items-end gap-2">
+        <button id="btn-settings" class="w-10 h-10 rounded-full flex items-center justify-center text-slate-200 cursor-pointer" aria-label="Pengaturan Grafis" title="Pengaturan Grafis">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+        </button>
+
+        <div id="settings-popup" class="hidden-popup w-48 rounded-2xl p-3 text-slate-100">
+            <div class="flex items-center justify-between mb-2 px-1">
+                <span class="text-xs font-semibold tracking-wide text-slate-200">Grafis</span>
+                <span id="gfx-label" class="text-[10px] font-medium text-rose-400">High</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+                <button data-gfx="low" class="gfx-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-slate-800/80 text-slate-300 border border-slate-700/80 hover:bg-slate-700/80 cursor-pointer">Low</button>
+                <button data-gfx="normal" class="gfx-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-slate-800/80 text-slate-300 border border-slate-700/80 hover:bg-slate-700/80 cursor-pointer">Normal</button>
+                <button data-gfx="high" class="gfx-btn active-gfx px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-slate-800/80 text-slate-300 border border-slate-700/80 hover:bg-slate-700/80 cursor-pointer">High</button>
+                <button data-gfx="ultra" class="gfx-btn px-2.5 py-1.5 rounded-xl text-[11px] font-medium bg-slate-800/80 text-slate-300 border border-slate-700/80 hover:bg-slate-700/80 cursor-pointer">Ultra</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Analog Joystick Virtual (Kiri Bawah, tanpa teks label) -->
     <div id="joystick-container" class="fixed bottom-6 left-6 z-20">
         <div id="joystick-zone" class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full flex items-center justify-center cursor-pointer">
@@ -143,15 +223,26 @@
         </div>
     </div>
 
-    <!-- Tombol Attack Bulat (Kanan Bawah) -->
-    <button id="btn-attack" class="fixed bottom-6 right-6 z-20 w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center cursor-pointer" aria-label="Serang" title="Attack (Spasi / J)">
-        <svg class="w-10 h-10 sm:w-12 sm:h-12 text-rose-50 drop-shadow" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <!-- Bintang / Ledakan Sihir -->
-            <path d="M32 6L36.5 22.5L53 18L41.5 31L54 44L37.5 40.5L32 58L26.5 40.5L10 44L22.5 31L11 18L27.5 22.5L32 6Z" fill="currentColor" fill-opacity="0.92"/>
-            <circle cx="32" cy="31" r="6.5" fill="#7F1D1D" stroke="#FEF2F2" stroke-width="2.5"/>
-            <circle cx="32" cy="31" r="2.6" fill="#FEF2F2"/>
-        </svg>
-    </button>
+    <!-- Tombol Fly & Attack (Kanan Bawah) -->
+    <div class="fixed bottom-6 right-6 z-20 flex items-end gap-3">
+        <!-- Tombol Fly Toggle -->
+        <button id="btn-fly" class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center cursor-pointer" aria-label="Terbang" title="Fly (F)">
+            <svg class="w-7 h-7 sm:w-8 sm:h-8 text-rose-50 drop-shadow" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M32 34C24 26 14 20 6 22C9 31 15 37 22 39C16 41 12 45 10 50C19 49 26 44 32 38C38 44 45 49 54 50C52 45 48 41 42 39C49 37 55 31 58 22C50 20 40 26 32 34Z" fill="currentColor" fill-opacity="0.92"/>
+                <path d="M32 10L35.5 22L32 28L28.5 22L32 10Z" fill="#FECDD3"/>
+            </svg>
+        </button>
+
+        <!-- Tombol Attack Bulat -->
+        <button id="btn-attack" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center cursor-pointer" aria-label="Serang" title="Attack (Spasi / J)">
+            <svg class="w-10 h-10 sm:w-12 sm:h-12 text-rose-50 drop-shadow" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Bintang / Ledakan Sihir -->
+                <path d="M32 6L36.5 22.5L53 18L41.5 31L54 44L37.5 40.5L32 58L26.5 40.5L10 44L22.5 31L11 18L27.5 22.5L32 6Z" fill="currentColor" fill-opacity="0.92"/>
+                <circle cx="32" cy="31" r="6.5" fill="#7F1D1D" stroke="#FEF2F2" stroke-width="2.5"/>
+                <circle cx="32" cy="31" r="2.6" fill="#FEF2F2"/>
+            </svg>
+        </button>
+    </div>
 
     <!-- Ikon Gelembung Percakapan (...) di Atas NPC -->
     <button id="speech-bubble-btn" class="hidden-bubble" aria-label="Bicara dengan NPC" title="Bicara dengan NPC">
@@ -169,8 +260,72 @@
     <div id="npc-dialog" class="hidden-dialog fixed bottom-28 sm:bottom-8 left-1/2 -translate-x-1/2 z-30 w-[88vw] max-w-md rounded-2xl p-4 sm:p-5 text-slate-100">
         <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-full bg-rose-600 text-white flex items-center justify-center text-lg shadow-sm shrink-0">
-                    😈
+                <div class="w-[46px] h-[46px] rounded-full overflow-hidden shrink-0 border-2 border-rose-400/75 shadow-[0_0_14px_rgba(225,29,72,0.55)] bg-[#1e1028]">
+                    <svg viewBox="0 0 120 120" width="46" height="46" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Potret Kepala Penjaga Reruntuhan">
+                        <defs>
+                            <radialGradient id="npcAvatarBg" cx="50%" cy="42%" r="65%">
+                                <stop offset="0%" stop-color="#581c3a"/>
+                                <stop offset="55%" stop-color="#281232"/>
+                                <stop offset="100%" stop-color="#12091c"/>
+                            </radialGradient>
+                            <linearGradient id="hornGradL" x1="0%" y1="100%" x2="80%" y2="0%">
+                                <stop offset="0%" stop-color="#3b2640"/>
+                                <stop offset="40%" stop-color="#b91c1c"/>
+                                <stop offset="100%" stop-color="#ff2e43"/>
+                            </linearGradient>
+                            <linearGradient id="hornGradR" x1="100%" y1="100%" x2="20%" y2="0%">
+                                <stop offset="0%" stop-color="#3b2640"/>
+                                <stop offset="38%" stop-color="#dc2626"/>
+                                <stop offset="100%" stop-color="#ff2e43"/>
+                            </linearGradient>
+                            <linearGradient id="hoodGrad" x1="35%" y1="0%" x2="70%" y2="100%">
+                                <stop offset="0%" stop-color="#f5ece8"/>
+                                <stop offset="68%" stop-color="#ddd1cc"/>
+                                <stop offset="100%" stop-color="#b5a3ad"/>
+                            </linearGradient>
+                            <clipPath id="npcCircleClip">
+                                <circle cx="60" cy="60" r="59"/>
+                            </clipPath>
+                        </defs>
+                        <g clip-path="url(#npcCircleClip)">
+                            <!-- Latar lingkaran indigo-crimson -->
+                            <rect width="120" height="120" fill="url(#npcAvatarBg)"/>
+                            <circle cx="60" cy="54" r="46" fill="#be123c" fill-opacity="0.16"/>
+
+                            <!-- Tanduk kiri (merah ke ungu gelap) -->
+                            <path d="M31 53 C20 49, 13 38, 17 24 C19 18, 22 14, 24 11 C25 18, 25 25, 29 31 C33 36, 38 39, 41 44 Z" fill="url(#hornGradL)" stroke="#1e1021" stroke-width="2.6" stroke-linejoin="round"/>
+                            <path d="M21 36 C25 36, 29 38, 32 42" fill="none" stroke="#2c162b" stroke-width="1.8" stroke-linecap="round"/>
+
+                            <!-- Tanduk kanan (merah ke ungu gelap) -->
+                            <path d="M89 52 C100 47, 108 35, 103 19 C100 12, 96 8, 92 6 C94 14, 92 22, 87 28 C82 34, 77 37, 75 43 Z" fill="url(#hornGradR)" stroke="#1e1021" stroke-width="2.6" stroke-linejoin="round"/>
+                            <path d="M98 34 C93 34, 88 37, 84 41" fill="none" stroke="#2c162b" stroke-width="1.8" stroke-linecap="round"/>
+
+                            <!-- Tudung runcing krem-putih -->
+                            <path d="M60 15 C42 20, 29 44, 24 72 C22 83, 27 91, 37 94 C49 97, 71 97, 83 94 C93 91, 98 82, 95 70 C90 43, 77 20, 60 15 Z" fill="url(#hoodGrad)" stroke="#1e1021" stroke-width="2.8" stroke-linejoin="round"/>
+                            <!-- Bayangan lipatan sisi kanan tudung -->
+                            <path d="M74 28 C84 44, 91 65, 92 78 C91 86, 86 91, 78 93 C84 85, 84 70, 74 28 Z" fill="#9c8999" fill-opacity="0.42"/>
+                            <!-- Kilau halus puncak tudung -->
+                            <ellipse cx="48" cy="31" rx="4.5" ry="9" transform="rotate(18 48 31)" fill="#ffffff" fill-opacity="0.65"/>
+
+                            <!-- Motif spiral ungu tua pada tudung -->
+                            <path d="M40 37 C36 37, 34 42, 37 45 C40 48, 45 46, 44 42 C43 39, 39 39, 39 42" fill="none" stroke="#4a2843" stroke-width="2.6" stroke-linecap="round"/>
+                            <path d="M77 35 C82 34, 86 40, 82 45 C78 50, 71 48, 72 42 C73 38, 78 38, 78 42" fill="none" stroke="#4a2843" stroke-width="2.8" stroke-linecap="round"/>
+                            <circle cx="53" cy="34" r="2.1" fill="#4a2843"/>
+                            <circle cx="67" cy="40" r="1.6" fill="#4a2843"/>
+
+                            <!-- Rongga wajah hitam pekat -->
+                            <path d="M35 67 C37 54, 48 48, 60 48 C72 48, 83 54, 86 67 C88 76, 80 86, 60 88 C41 86, 33 77, 35 67 Z" fill="#09070c" stroke="#1e1021" stroke-width="2"/>
+                            <!-- Dua mata oval putih bercahaya -->
+                            <ellipse cx="49" cy="68" rx="5.2" ry="7.4" fill="#ffffff" opacity="0.98"/>
+                            <ellipse cx="71" cy="68" rx="5.2" ry="7.4" fill="#ffffff" opacity="0.98"/>
+
+                            <!-- Syal kepang merah-ungu di tepi bawah -->
+                            <path d="M22 98 C34 89, 50 93, 62 96 C75 93, 88 90, 98 99 L102 122 L18 122 Z" fill="#4a2c44" stroke="#1e1021" stroke-width="2.4"/>
+                            <path d="M26 102 C38 94, 52 96, 64 102 C54 108, 38 109, 26 102 Z" fill="#e11d2a" stroke="#1e1021" stroke-width="1.8"/>
+                            <path d="M56 102 C68 95, 82 95, 94 102 C82 109, 68 109, 56 102 Z" fill="#e11d2a" stroke="#1e1021" stroke-width="1.8"/>
+                            <path d="M38 112 C52 104, 70 105, 84 113 C70 119, 52 119, 38 112 Z" fill="#b91c1c" stroke="#1e1021" stroke-width="1.8"/>
+                        </g>
+                    </svg>
                 </div>
                 <div>
                     <h3 class="text-sm font-bold text-rose-400">Penjaga Reruntuhan</h3>
@@ -228,7 +383,7 @@
 
         function initDiorama() {
             // ==========================================
-            // 1. SCENE, KAMERA, RENDERER (Suasana Malam)
+            // 1. SCENE, KAMERA, RENDERER (Kualitas Tinggi, Mode Malam)
             // ==========================================
             const container = document.getElementById('canvas-container');
             const scene = new THREE.Scene();
@@ -432,7 +587,6 @@
             const starGeo = new THREE.BufferGeometry();
             const starPositions = new Float32Array(starCount * 3);
             const starColors = new Float32Array(starCount * 3);
-            const starPhases = [];
             for (let i = 0; i < starCount; i++) {
                 const theta = Math.random() * Math.PI * 2;
                 const phi = Math.random() * Math.PI * 0.62;
@@ -445,7 +599,6 @@
                 starColors[i * 3] = tint > 0.7 ? 1.0 : 0.88;
                 starColors[i * 3 + 1] = tint > 0.7 ? 0.94 : 0.93;
                 starColors[i * 3 + 2] = tint > 0.7 ? 0.78 : 1.0;
-                starPhases.push(Math.random() * Math.PI * 2);
             }
             starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
             starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
@@ -775,7 +928,7 @@
                     ctx.stroke();
                 });
 
-                // Bintang 4 sudut & silang sihir merah
+                // Bintang 8 sudut & silang sihir merah
                 ctx.lineWidth = 4;
                 for (let i = 0; i < 8; i++) {
                     const a = (i / 8) * Math.PI * 2;
@@ -804,8 +957,9 @@
                 return tex;
             }
 
+            // Material PBR berkualitas tinggi (MeshStandardMaterial)
             const mats = {
-                grassTop: new THREE.MeshStandardMaterial({ map: createGrassTexture(), roughness: 0.94, metalness: 0.0 }),
+                grassTop: new THREE.MeshStandardMaterial({ map: createGrassTexture(), roughness: 0.95, metalness: 0.0 }),
                 dirtSide: new THREE.MeshStandardMaterial({ map: createDirtTexture(), roughness: 0.96, metalness: 0.0 }),
                 ruinStone: new THREE.MeshStandardMaterial({ map: createStoneTexture('#b0a896', 0.3), roughness: 0.92, metalness: 0.02 }),
                 altarStone: new THREE.MeshStandardMaterial({ map: createStoneTexture('#7a7d79', 0.15), roughness: 0.88, metalness: 0.04 }),
@@ -845,8 +999,8 @@
             const moonLight = new THREE.DirectionalLight(0xa8c4f8, 0.68);
             moonLight.position.set(16, 28, 14);
             moonLight.castShadow = true;
-            moonLight.shadow.mapSize.width = 2048;
-            moonLight.shadow.mapSize.height = 2048;
+            moonLight.shadow.mapSize.width = 1024;
+            moonLight.shadow.mapSize.height = 1024;
             moonLight.shadow.camera.near = 5;
             moonLight.shadow.camera.far = 65;
             const d = 14;
@@ -1226,6 +1380,9 @@
             // J. Karakter Pemain: Penyihir Gothic (skala ~0.68x)
             let playerGroup, playerBodyGroup, pLeftLeg, pRightLeg, pLeftArm, pRightArm, pCloak, pHalo;
             let attackGroup, atkCircleOuter, atkCircleInner, atkBeamCore, atkBeamGlow, atkLight, atkSparks;
+            let flyFxGroup, flyGroundRing, flyOrbitRings, flyWingLeft, flyWingRight, flySparkles, flyLight;
+            const flySparkleCount = 24;
+            const flySparkleSpeeds = [];
             const atkSparkCount = 34;
             const atkSparkVel = [];
             const playerState = {
@@ -1234,7 +1391,10 @@
                 boundLimit: 7.4,
                 isAttacking: false,
                 attackTime: 0,
-                attackDuration: 0.72
+                attackDuration: 0.72,
+                isFlying: false,
+                flyBlend: 0,
+                flyHeight: 1.55
             };
 
             function buildPlayer() {
@@ -1443,6 +1603,83 @@
                 attackGroup.add(atkLight);
 
                 playerGroup.add(attackGroup);
+
+                // Efek 3D Sihir Terbang (terinspirasi dari sprite sheet 1000349464.jpg)
+                flyFxGroup = new THREE.Group();
+                flyFxGroup.visible = false;
+
+                // 1) Cincin rune sihir merah di bawah kaki
+                flyGroundRing = new THREE.Mesh(
+                    new THREE.PlaneGeometry(1.75, 1.75),
+                    new THREE.MeshBasicMaterial({ map: redRuneTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+                );
+                flyGroundRing.rotation.x = -Math.PI / 2;
+                flyGroundRing.position.y = -0.15;
+                flyFxGroup.add(flyGroundRing);
+
+                // 2) Pita / cincin energi merah mengorbit di sekitar tubuh
+                flyOrbitRings = new THREE.Group();
+                const orbitRingMat1 = new THREE.MeshBasicMaterial({ color: 0xff3b5c, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+                const orbitRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.025, 8, 36), orbitRingMat1);
+                orbitRing1.rotation.set(Math.PI / 2.4, 0.3, 0);
+                orbitRing1.position.y = 0.75;
+                flyOrbitRings.add(orbitRing1);
+
+                const orbitRingMat2 = new THREE.MeshBasicMaterial({ color: 0xff8a9b, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+                const orbitRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.018, 8, 36), orbitRingMat2);
+                orbitRing2.rotation.set(Math.PI / 1.7, -0.45, 0.2);
+                orbitRing2.position.y = 1.02;
+                flyOrbitRings.add(orbitRing2);
+                flyFxGroup.add(flyOrbitRings);
+
+                // 3) Sayap sihir merah transparan di belakang punggung
+                function createMagicWing(side) {
+                    const wingShape = new THREE.Shape();
+                    wingShape.moveTo(0, 0);
+                    wingShape.quadraticCurveTo(side * 0.48, 0.42, side * 0.96, 0.58);
+                    wingShape.quadraticCurveTo(side * 0.78, 0.14, side * 0.62, 0.04);
+                    wingShape.quadraticCurveTo(side * 0.76, -0.16, side * 0.48, -0.34);
+                    wingShape.quadraticCurveTo(side * 0.26, -0.18, 0, -0.12);
+                    const wingGeo = new THREE.ShapeGeometry(wingShape);
+                    const wingMat = new THREE.MeshBasicMaterial({
+                        color: 0xff3b5c,
+                        transparent: true,
+                        opacity: 0,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false,
+                        side: THREE.DoubleSide
+                    });
+                    const mesh = new THREE.Mesh(wingGeo, wingMat);
+                    mesh.position.set(side * 0.12, 1.08, -0.24);
+                    return mesh;
+                }
+                flyWingLeft = createMagicWing(-1);
+                flyWingRight = createMagicWing(1);
+                flyFxGroup.add(flyWingLeft, flyWingRight);
+
+                // 4) Partikel kilau merah naik di sekitar tubuh saat terbang
+                const fsGeo = new THREE.BufferGeometry();
+                const fsPos = new Float32Array(flySparkleCount * 3);
+                for (let i = 0; i < flySparkleCount; i++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const r = 0.3 + Math.random() * 0.75;
+                    fsPos[i * 3] = Math.cos(a) * r;
+                    fsPos[i * 3 + 1] = Math.random() * 1.9;
+                    fsPos[i * 3 + 2] = Math.sin(a) * r;
+                    flySparkleSpeeds.push(0.7 + Math.random() * 0.9);
+                }
+                fsGeo.setAttribute('position', new THREE.BufferAttribute(fsPos, 3));
+                flySparkles = new THREE.Points(
+                    fsGeo,
+                    new THREE.PointsMaterial({ color: 0xff6b81, size: 0.13, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })
+                );
+                flyFxGroup.add(flySparkles);
+
+                flyLight = new THREE.PointLight(0xff3b5c, 0, 5.5, 1.6);
+                flyLight.position.set(0, 0.9, 0);
+                flyFxGroup.add(flyLight);
+
+                playerGroup.add(flyFxGroup);
 
                 setShadow(playerGroup, true, true);
                 diorama.add(playerGroup);
@@ -1807,6 +2044,89 @@
             const btnCloseDialog = document.getElementById('btn-close-dialog');
             const btnNextDialog = document.getElementById('btn-next-dialog');
             const btnAttack = document.getElementById('btn-attack');
+            const btnFly = document.getElementById('btn-fly');
+            const btnSettings = document.getElementById('btn-settings');
+            const settingsPopup = document.getElementById('settings-popup');
+            const gfxLabel = document.getElementById('gfx-label');
+            const gfxButtons = document.querySelectorAll('.gfx-btn');
+
+            function toggleFly() {
+                if (!playerGroup) return;
+                playerState.isFlying = !playerState.isFlying;
+                btnFly.classList.toggle('fly-active', playerState.isFlying);
+                if (playerState.isFlying) {
+                    flyFxGroup.visible = true;
+                }
+            }
+
+            btnFly.addEventListener('pointerdown', (e) => {
+                e.stopPropagation();
+            });
+            btnFly.addEventListener('click', (e) => {
+                e.stopPropagation();
+                toggleFly();
+            });
+
+            // Pengaturan Kualitas Grafis (Low, Normal, High, Ultra)
+            const graphicsPresets = {
+                low:    { label: 'Low',    pixelRatio: 0.75, shadows: false, shadowType: THREE.BasicShadowMap,   shadowSize: 512,  exposure: 0.98, particles: false, stars: false },
+                normal: { label: 'Normal', pixelRatio: 1.0,  shadows: true,  shadowType: THREE.BasicShadowMap,   shadowSize: 512,  exposure: 1.02, particles: true,  stars: true  },
+                high:   { label: 'High',   pixelRatio: 1.5,  shadows: true,  shadowType: THREE.PCFSoftShadowMap, shadowSize: 1024, exposure: 1.05, particles: true,  stars: true  },
+                ultra:  { label: 'Ultra',  pixelRatio: 2.0,  shadows: true,  shadowType: THREE.PCFSoftShadowMap, shadowSize: 2048, exposure: 1.12, particles: true,  stars: true  }
+            };
+
+            function applyGraphicsPreset(presetKey) {
+                const cfg = graphicsPresets[presetKey];
+                if (!cfg) return;
+
+                renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, cfg.pixelRatio));
+                renderer.shadowMap.enabled = cfg.shadows;
+                renderer.shadowMap.type = cfg.shadowType;
+                renderer.toneMappingExposure = cfg.exposure;
+
+                if (moonLight.shadow.mapSize.width !== cfg.shadowSize) {
+                    moonLight.shadow.mapSize.width = cfg.shadowSize;
+                    moonLight.shadow.mapSize.height = cfg.shadowSize;
+                    if (moonLight.shadow.map) {
+                        moonLight.shadow.map.dispose();
+                        moonLight.shadow.map = null;
+                    }
+                }
+                renderer.shadowMap.needsUpdate = true;
+
+                magicParticles.visible = cfg.particles;
+                starField.visible = cfg.stars;
+
+                // Refresh shadow flag di semua material
+                scene.traverse((obj) => {
+                    if (obj.isMesh && obj.material) {
+                        obj.material.needsUpdate = true;
+                    }
+                });
+
+                gfxLabel.textContent = cfg.label;
+                gfxButtons.forEach((b) => {
+                    b.classList.toggle('active-gfx', b.dataset.gfx === presetKey);
+                });
+            }
+
+            btnSettings.addEventListener('click', (e) => {
+                e.stopPropagation();
+                settingsPopup.classList.toggle('hidden-popup');
+            });
+
+            gfxButtons.forEach((btn) => {
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    applyGraphicsPreset(btn.dataset.gfx);
+                });
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!settingsPopup.classList.contains('hidden-popup') && !settingsPopup.contains(e.target) && !btnSettings.contains(e.target)) {
+                    settingsPopup.classList.add('hidden-popup');
+                }
+            });
 
             function triggerAttack() {
                 if (!playerGroup || playerState.isAttacking) return;
@@ -1872,10 +2192,13 @@
             window.addEventListener('keydown', (e) => {
                 const key = e.key.toLowerCase();
                 keysPressed[key] = true;
-                if (key === 'j' || (key === ' ' && !isNearNpc)) {
+                if (key === ' ' || key === 'j') {
                     e.preventDefault();
                     triggerAttack();
-                } else if ((key === 'e' || key === ' ') && isNearNpc) {
+                } else if (key === 'f') {
+                    e.preventDefault();
+                    toggleFly();
+                } else if (key === 'e' && isNearNpc) {
                     e.preventDefault();
                     if (isDialogOpen) {
                         btnNextDialog.click();
@@ -2010,8 +2333,14 @@
                 if (keysPressed['a'] || keysPressed['arrowleft']) moveX -= 1;
                 if (keysPressed['d'] || keysPressed['arrowright']) moveX += 1;
 
-                const inputMag = Math.hypot(moveX, moveY);
-                if (inputMag > 0.08 && playerGroup) {
+                // Blend transisi terbang / mendarat halus
+                const targetFlyBlend = playerState.isFlying ? 1 : 0;
+                playerState.flyBlend += (targetFlyBlend - playerState.flyBlend) * Math.min(1, delta * 5.0);
+                const fb = playerState.flyBlend;
+
+                const isMoving = Math.hypot(moveX, moveY) > 0.08;
+                if (isMoving && playerGroup) {
+                    const inputMag = Math.hypot(moveX, moveY);
                     const normX = moveX / Math.max(1, inputMag);
                     const normY = moveY / Math.max(1, inputMag);
 
@@ -2023,104 +2352,167 @@
                     const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
                     const moveDir = new THREE.Vector3().addScaledVector(forward, -normY).addScaledVector(right, normX).normalize();
 
-                    playerGroup.position.x = Math.max(-playerState.boundLimit, Math.min(playerState.boundLimit, playerGroup.position.x + moveDir.x * playerState.speed * delta));
-                    playerGroup.position.z = Math.max(-playerState.boundLimit, Math.min(playerState.boundLimit, playerGroup.position.z + moveDir.z * playerState.speed * delta));
+                    const currentSpeed = playerState.speed * (1 + fb * 0.25);
+                    playerGroup.position.x = Math.max(-playerState.boundLimit, Math.min(playerState.boundLimit, playerGroup.position.x + moveDir.x * currentSpeed * delta));
+                    playerGroup.position.z = Math.max(-playerState.boundLimit, Math.min(playerState.boundLimit, playerGroup.position.z + moveDir.z * currentSpeed * delta));
 
-                    const targetY = getGroundHeight(playerGroup.position.x, playerGroup.position.z);
-                    playerGroup.position.y += (targetY - playerGroup.position.y) * Math.min(1, delta * 14);
                     playerGroup.rotation.y = Math.atan2(moveDir.x, moveDir.z);
 
-                    playerState.walkTime += delta * 12;
-                    const swing = Math.sin(playerState.walkTime) * 0.6;
-                    pLeftLeg.rotation.x = swing;
-                    pRightLeg.rotation.x = -swing;
-                    if (!playerState.isAttacking) {
-                        pLeftArm.rotation.x = -swing * 0.8;
-                        pRightArm.rotation.x = swing * 0.8;
+                    if (fb < 0.35) {
+                        playerState.walkTime += delta * 12;
+                        const swing = Math.sin(playerState.walkTime) * 0.6 * (1 - fb);
+                        pLeftLeg.rotation.x = swing;
+                        pRightLeg.rotation.x = -swing;
+                        if (!playerState.isAttacking) {
+                            pLeftArm.rotation.x = -swing * 0.8;
+                            pRightArm.rotation.x = swing * 0.8;
+                        }
+                        playerBodyGroup.position.y = Math.abs(Math.sin(playerState.walkTime)) * 0.08 * (1 - fb);
+                        pCloak.rotation.x = 0.25 + Math.abs(Math.sin(playerState.walkTime)) * 0.14;
+                        playerBodyGroup.rotation.x *= 0.85;
+                    } else {
+                        // Pose melayang miring ke depan saat terbang & bergerak
+                        pLeftLeg.rotation.x = 0.38;
+                        pRightLeg.rotation.x = 0.52;
+                        if (!playerState.isAttacking) {
+                            pLeftArm.rotation.x = 0.22;
+                            pRightArm.rotation.x = -0.18;
+                        }
+                        playerBodyGroup.rotation.x += (0.28 - playerBodyGroup.rotation.x) * Math.min(1, delta * 8);
+                        pCloak.rotation.x = 0.32 + Math.sin(elapsed * 5.0) * 0.06;
                     }
-                    playerBodyGroup.position.y = Math.abs(Math.sin(playerState.walkTime)) * 0.08;
-                    pCloak.rotation.x = 0.25 + Math.abs(Math.sin(playerState.walkTime)) * 0.14;
                 } else if (playerGroup) {
-                    pLeftLeg.rotation.x *= 0.82;
-                    pRightLeg.rotation.x *= 0.82;
-                    if (!playerState.isAttacking) {
-                        pLeftArm.rotation.x *= 0.82;
-                        pRightArm.rotation.x *= 0.82;
+                    if (fb < 0.35) {
+                        pLeftLeg.rotation.x *= 0.82;
+                        pRightLeg.rotation.x *= 0.82;
+                        if (!playerState.isAttacking) {
+                            pLeftArm.rotation.x *= 0.82;
+                            pRightArm.rotation.x *= 0.82;
+                        }
+                        playerBodyGroup.position.y = Math.sin(elapsed * 2.8) * 0.025;
+                        pCloak.rotation.x = 0.1;
+                        playerBodyGroup.rotation.x *= 0.85;
+                    } else {
+                        // Pose melayang elegan di tempat (kaki sedikit menekuk)
+                        pLeftLeg.rotation.x = 0.25 + Math.sin(elapsed * 2.4) * 0.08;
+                        pRightLeg.rotation.x = 0.42 - Math.sin(elapsed * 2.4) * 0.08;
+                        if (!playerState.isAttacking) {
+                            pLeftArm.rotation.x = 0.12 + Math.sin(elapsed * 2.0) * 0.06;
+                            pRightArm.rotation.x = -0.12 - Math.sin(elapsed * 2.0) * 0.06;
+                        }
+                        playerBodyGroup.rotation.x += (0.08 - playerBodyGroup.rotation.x) * Math.min(1, delta * 8);
+                        pCloak.rotation.x = 0.18 + Math.sin(elapsed * 3.5) * 0.04;
                     }
-                    playerBodyGroup.position.y = Math.sin(elapsed * 2.8) * 0.025;
-                    pCloak.rotation.x = 0.1;
                 }
 
-                // Update Animasi Serangan Sihir 3 Fase (Charge -> Laser Beam -> Recovery)
-                if (playerState.isAttacking && attackGroup) {
+                // Update ketinggian karakter (darat / altar + offset terbang + bobbing)
+                if (playerGroup) {
+                    const groundY = getGroundHeight(playerGroup.position.x, playerGroup.position.z);
+                    const hoverBob = Math.sin(elapsed * 3.2) * 0.12 * fb;
+                    const targetY = groundY + fb * playerState.flyHeight + hoverBob;
+                    playerGroup.position.y += (targetY - playerGroup.position.y) * Math.min(1, delta * 12);
+                }
+
+                // Animasi efek sihir terbang (cincin kaki, orbit pita, sayap mengepak, partikel)
+                if (flyFxGroup) {
+                    if (fb > 0.02) {
+                        flyFxGroup.visible = true;
+                        flyGroundRing.rotation.z += delta * 2.6;
+                        flyGroundRing.scale.setScalar(0.6 + fb * 0.55);
+                        flyGroundRing.material.opacity = fb * 0.78;
+
+                        flyOrbitRings.rotation.y += delta * 2.2;
+                        flyOrbitRings.children.forEach((ring, idx) => {
+                            ring.material.opacity = fb * (idx === 0 ? 0.72 : 0.55);
+                        });
+
+                        const flap = Math.sin(elapsed * 6.5) * 0.28;
+                        flyWingLeft.rotation.y = 0.25 + flap;
+                        flyWingRight.rotation.y = -0.25 - flap;
+                        flyWingLeft.material.opacity = fb * 0.62;
+                        flyWingRight.material.opacity = fb * 0.62;
+
+                        flySparkles.material.opacity = fb * 0.85;
+                        const fsAttr = flySparkles.geometry.attributes.position;
+                        for (let i = 0; i < flySparkleCount; i++) {
+                            let sy = fsAttr.getY(i) + flySparkleSpeeds[i] * delta;
+                            if (sy > 2.1) sy = 0.0;
+                            fsAttr.setY(i, sy);
+                        }
+                        fsAttr.needsUpdate = true;
+
+                        flyLight.intensity = fb * 3.2;
+                    } else {
+                        flyFxGroup.visible = false;
+                        flyLight.intensity = 0;
+                    }
+                }
+
+                // Animasi Serangan Sihir Laser Merah 3 Fase (Charge -> Beam + Collision Explosion -> Recovery)
+                if (playerState.isAttacking && playerGroup) {
                     playerState.attackTime += delta;
                     const t = playerState.attackTime / playerState.attackDuration;
 
-                    if (t < 0.34) {
-                        // Fase 1: Mengangkat tongkat & mengisi lingkaran rune merah
-                        const p = t / 0.34;
-                        pRightArm.rotation.x = -p * 1.45;
-                        pLeftArm.rotation.x = -p * 0.55;
-                        atkCircleOuter.material.opacity = p * 0.95;
-                        atkCircleOuter.scale.setScalar(0.25 + p * 0.85);
-                        atkCircleOuter.rotation.z += delta * 4.5;
-                        atkCircleInner.material.opacity = p * 0.7;
-                        atkCircleInner.scale.setScalar(0.4 + p * 0.9);
+                    if (t < 0.28) {
+                        // Fase 1: Charge - angkat tongkat & nyalakan lingkaran rune merah
+                        const p = t / 0.28;
+                        pRightArm.rotation.x = -1.2 * p;
+                        pLeftArm.rotation.x = -0.5 * p;
+                        atkCircleOuter.scale.setScalar(0.35 + p * 0.85);
+                        atkCircleOuter.rotation.z += delta * 6.5;
+                        atkCircleOuter.material.opacity = p * 0.9;
+                        atkCircleInner.scale.setScalar(0.4 + p * 0.7);
+                        atkCircleInner.material.opacity = p * 0.85;
                         atkBeamCore.material.opacity = 0;
                         atkBeamGlow.material.opacity = 0;
-                        atkSparks.material.opacity = p * 0.45;
-                        atkLight.intensity = p * 4.5;
-                    } else if (t < 0.76) {
-                        // Fase 2: Menembakkan sinar laser merah & deteksi tabrakan bangunan/NPC
-                        const p = (t - 0.34) / 0.42;
-                        pRightArm.rotation.x = -1.45 - Math.sin(p * Math.PI) * 0.18;
-                        pLeftArm.rotation.x = -0.55;
-                        atkCircleOuter.material.opacity = 1.0;
-                        atkCircleOuter.scale.setScalar(1.1 + Math.sin(elapsed * 28) * 0.06);
-                        atkCircleOuter.rotation.z += delta * 8.0;
+                        atkSparks.material.opacity = 0;
+                        atkLight.intensity = p * 4.0;
+                    } else if (t < 0.72) {
+                        // Fase 2: Cast - tembakkan laser sihir merah & deteksi tabrakan bangunan/NPC
+                        const p = (t - 0.28) / 0.44;
+                        pRightArm.rotation.x = -1.2 + p * 0.35;
+                        pLeftArm.rotation.x = -0.5 + p * 0.25;
+                        atkCircleOuter.rotation.z += delta * 10.0;
+                        atkCircleOuter.scale.setScalar(1.2 + Math.sin(p * Math.PI) * 0.22);
+                        atkCircleOuter.material.opacity = 0.95;
                         atkCircleInner.material.opacity = 0.9;
 
-                        // Hitung panjang laser & titik tabrakan terhadap bangunan / NPC
-                        const maxBeamWorldLen = 6.4 * playerGroup.scale.z;
+                        // Hitung jarak tabrakan sinar laser ke bangunan / NPC
                         attackGroup.getWorldPosition(beamOriginWorld);
                         beamDirWorld.set(0, 0, 1).applyQuaternion(playerGroup.quaternion).normalize();
-                        raycaster.set(beamOriginWorld, beamDirWorld);
-                        raycaster.far = maxBeamWorldLen;
-
                         const allTargets = npcGroup ? hitTargets.concat([npcGroup]) : hitTargets;
+                        raycaster.set(beamOriginWorld, beamDirWorld);
+                        raycaster.far = 9.0;
                         const intersects = raycaster.intersectObjects(allTargets, true);
 
-                        let beamLengthScaleZ = 1.0;
+                        let beamWorldLen = 6.4 * 0.68;
                         if (intersects.length > 0) {
                             const hit = intersects[0];
-                            beamLengthScaleZ = Math.max(0.08, hit.distance / maxBeamWorldLen);
-
+                            beamWorldLen = Math.max(0.6, hit.distance);
                             if (!hasExplodedThisCast) {
                                 hasExplodedThisCast = true;
                                 spawnExplosion(hit.point);
-
                                 // Cek apakah yang terkena adalah NPC
-                                if (npcGroup) {
-                                    let obj = hit.object;
-                                    while (obj) {
-                                        if (obj === npcGroup) {
-                                            npcHitShakeTime = 0.35;
-                                            break;
-                                        }
-                                        obj = obj.parent;
+                                let obj = hit.object;
+                                while (obj) {
+                                    if (obj === npcGroup) {
+                                        npcHitShakeTime = 0.35;
+                                        break;
                                     }
+                                    obj = obj.parent;
                                 }
                             }
                         }
 
-                        const beamWidth = 0.85 + Math.sin(elapsed * 40) * 0.18;
-                        atkBeamCore.scale.set(beamWidth, beamWidth, beamLengthScaleZ);
-                        atkBeamGlow.scale.set(beamWidth * 1.15, beamWidth * 1.15, beamLengthScaleZ);
-                        atkBeamCore.material.opacity = 0.95;
-                        atkBeamGlow.material.opacity = 0.65;
-                        atkSparks.material.opacity = 1.0;
-                        atkLight.intensity = 7.5 + Math.sin(elapsed * 30) * 1.5;
+                        const localScaleZ = Math.min(1.35, Math.max(0.18, beamWorldLen / (6.4 * 0.68)));
+                        atkBeamCore.scale.set(1, 1, localScaleZ);
+                        atkBeamGlow.scale.set(1, 1, localScaleZ);
+                        atkBeamCore.material.opacity = 0.96;
+                        atkBeamGlow.material.opacity = 0.72;
+                        atkLight.intensity = 6.2;
 
+                        // Gerakkan percikan bara merah di sepanjang laser
+                        atkSparks.material.opacity = 0.95;
                         const sAttr = atkSparks.geometry.attributes.position;
                         for (let i = 0; i < atkSparkCount; i++) {
                             sAttr.setXYZ(
@@ -2132,22 +2524,23 @@
                         }
                         sAttr.needsUpdate = true;
                     } else if (t < 1.0) {
-                        // Fase 3: Pemulihan (beam memudar & tongkat kembali turun)
-                        const p = (t - 0.76) / 0.24;
+                        // Fase 3: Recovery - sinar & rune memudar halus
+                        const p = (t - 0.72) / 0.28;
                         const fade = 1 - p;
-                        pRightArm.rotation.x = -1.45 * fade;
-                        pLeftArm.rotation.x = -0.55 * fade;
+                        pRightArm.rotation.x = -0.85 * fade;
+                        pLeftArm.rotation.x = -0.25 * fade;
                         atkCircleOuter.material.opacity = fade * 0.8;
-                        atkCircleOuter.scale.setScalar(1.1 + p * 0.45);
-                        atkCircleOuter.rotation.z += delta * 3.0;
-                        atkCircleInner.material.opacity = fade * 0.5;
-                        atkBeamCore.material.opacity = fade * 0.7;
-                        atkBeamGlow.material.opacity = fade * 0.4;
-                        atkSparks.material.opacity = fade * 0.75;
-                        atkLight.intensity = fade * 4.0;
+                        atkCircleInner.material.opacity = fade * 0.7;
+                        atkBeamCore.material.opacity = fade * 0.8;
+                        atkBeamGlow.material.opacity = fade * 0.6;
+                        atkSparks.material.opacity = fade * 0.7;
+                        atkLight.intensity = fade * 4.5;
                     } else {
                         playerState.isAttacking = false;
                         attackGroup.visible = false;
+                        atkLight.intensity = 0;
+                        pRightArm.rotation.x = 0;
+                        pLeftArm.rotation.x = 0;
                         btnAttack.classList.remove('attack-cooldown');
                     }
                 }
