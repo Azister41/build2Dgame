@@ -56,7 +56,7 @@ aside{width:250px;background:var(--p);border-right:1px solid var(--l);overflow:a
 <script>
 const $=id=>document.getElementById(id),T=32,cv=$('c'),x=cv.getContext('2d');
 let A=[],W=80,H=60,G=[],O=[],sel=0,hero=0,tool='brush',z=1,cam={x:640,y:480},play=false,P={x:0,y:0,f:1},keys={},mmDirty=true,down=null;
-function mk(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));return c}
+function mk(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn&&fn(c.getContext('2d'));return c}
 let s=1;const r=()=>(s=(s*16807)%2147483647)/2147483647;
 const ground=(base,dot)=>mk(32,32,q=>{q.fillStyle=base;q.fillRect(0,0,32,32);q.fillStyle=dot;for(let i=0;i<22;i++)q.fillRect(r()*30|0,r()*30|0,2,2)});
 const blob=(q,cx,cy,rad,col)=>{q.fillStyle=col;for(let y=-rad;y<=rad;y+=2){const w=Math.sqrt(rad*rad-y*y)|0;q.fillRect(cx-w,cy+y,w*2,2)}};
