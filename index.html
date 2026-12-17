@@ -99,13 +99,13 @@ let N=[],talk=null,page=0;
 function tutup(){talk=null;$('dlg').hidden=true}
 function bicara(){if(!play)return;const n=N.find(n=>Math.hypot(n.x-P.x,n.y-P.y)<T*1.8);if(!n)return tutup();const pages=(n.t||'...').split('|');if(talk===n)page++;else{talk=n;page=0}
 if(page>=pages.length)return tutup();const X=P.x-n.x,Y=P.y-n.y;n.f=X<0?-1:1;n.d=Math.abs(X)>Math.abs(Y)?(X<0?1:2):(Y<0?3:0);$('dlg').textContent=pages[page];$('dlg').hidden=false}
-function mulai(){tutup();buang();N=M.filter(m=>A[m.a].kind==='n').map(m=>({a:m.a,t:m.t,n:1,x:m.x*T+16,y:m.y*T+24,f:1,d:0}));E=M.filter(m=>A[m.a].kind==='m').map(m=>({a:m.a,x:m.x*T+16,y:m.y*T+24,hp:2,dx:0,dy:0,f:1,d:0,hit:0}));hp=5;hurt=0}
-function serang(){const now=performance.now();if(!play||now<swing+150)return;swing=now;for(const m of E){const X=m.x-P.x,Y=m.y-P.y,d=Math.hypot(X,Y)||1;if(d<T*1.6){m.hp--;m.hit=now+200;if(!solid(m.x+X/d*20,m.y+Y/d*20)){m.x+=X/d*20;m.y+=Y/d*20}}}const n=E.length;E=E.filter(m=>m.hp>0);if(n&&!E.length)msg='Semua musuh kalah!'}
-function gerak(){const now=performance.now();for(const m of E){const X=P.x-m.x,Y=P.y-m.y,d=Math.hypot(X,Y)||1;
+function mulai(){tutup();mati=0;buang();N=M.filter(m=>A[m.a].kind==='n').map(m=>({a:m.a,t:m.t,n:1,x:m.x*T+16,y:m.y*T+24,f:1,d:0}));E=M.filter(m=>A[m.a].kind==='m').map(m=>({a:m.a,x:m.x*T+16,y:m.y*T+24,hp:2,dx:0,dy:0,f:1,d:0,hit:0}));hp=5;hurt=0}
+function serang(){const now=performance.now();if(!play||mati||now<swing+150)return;swing=now;for(const m of E){const X=m.x-P.x,Y=m.y-P.y,d=Math.hypot(X,Y)||1;if(d<T*1.6){m.hp--;m.hit=now+200;if(!solid(m.x+X/d*20,m.y+Y/d*20)){m.x+=X/d*20;m.y+=Y/d*20}}}const n=E.length;E=E.filter(m=>m.hp>0);if(n&&!E.length)msg='Semua musuh kalah!'}
+function gerak(){const now=performance.now();if(mati){if(now>mati){msg='';spawn();mulai()}return}for(const m of E){const X=P.x-m.x,Y=P.y-m.y,d=Math.hypot(X,Y)||1;
 if(d<T*6){m.dx=X/d*1.4;m.dy=Y/d*1.4}else if(Math.random()<.02){m.dx=(Math.random()*3|0)-1;m.dy=(Math.random()*3|0)-1}
 if(now<m.hit)continue;if(!solid(m.x+m.dx,m.y))m.x+=m.dx;if(!solid(m.x,m.y+m.dy))m.y+=m.dy;
 if(m.dx)m.f=m.dx>0?1:-1;m.d=Math.abs(m.dx)>Math.abs(m.dy)?(m.dx<0?1:2):(m.dy<0?3:0);
-if(d<22&&now>hurt){hurt=now+1000;if(--hp<=0){msg='Kamu kalah, ulang dari awal.';spawn();mulai();return}}}}
+if(d<22&&now>hurt){hurt=now+1000;if(--hp<=0){mati=now+2000;msg='Kamu kalah!';return}}}}
 function drawFoe(m){const a=A[m.a],fc=a.fc||1,fr=a.fr||1,w=a.w*T,h=w*(a.img.height/fr)/(a.img.width/fc);shadow(x,m.x,m.y+6,w);x.save();x.translate(m.x,m.y+6);if(fr<4)x.scale(m.f||1,1);if(performance.now()<(m.hit||0))x.globalAlpha=.4;frame(x,a,m.n&&fr>=4?0:(performance.now()/160|0)%fc,baris(m,fr),-w/2,-h,w,h);x.restore()}
 let R3,S3=null,C3,dyn,shared,geo;
 function tex(img){const t=new THREE.CanvasTexture(img);t.magFilter=THREE.NearestFilter;t.colorSpace=THREE.SRGBColorSpace;return t}
@@ -136,21 +136,25 @@ const now=performance.now(),v=$('view'),vw=v.clientWidth,vh=v.clientHeight;R3.se
 for(const [a,t] of shared){const n=(now/220|0)%((a.fc||1)*(a.fr||1));setFrame(t,a,n%(a.fc||1),n/(a.fc||1)|0)}
 const list=[P,...E,...N];for(const [e,d] of dyn)if(!list.includes(e)){S3.remove(d.sp,d.sh);d.t.dispose();d.sp.material.dispose();d.sh.material.dispose();dyn.delete(e)}
 for(const e of list){const hero_=e===P,a=hero_?pose():A[e.a],fc=a.fc||1,fr=a.fr||1;let d=dyn.get(e);if(!d){const t=tex(a.img);d={t,sp:sprite(t,a),sh:bayang(a.w)};dyn.set(e,d)}
-if(hero_&&d.a!==a){d.t.dispose();d.t=tex(a.img);d.sp.material.map=d.t;d.a=a;const w=A[hero].w;d.sp.scale.set(w,w*(a.img.height/fr)/(a.img.width/fc),1)}
+if(hero_&&d.a!==a){d.t.dispose();d.t=tex(a.img);d.sp.material.map=d.t;d.a=a;const [u,v]=ukur(a);d.sp.scale.set(u,v,1);d.sh.visible=$('sh').checked&&!a.name.includes('_die_')}
 const col=hero_?kolom(a):e.n&&fr>=4?0:(now/160|0)%fc;setFrame(d.t,a,col,baris(e,fr),fr<4&&e.f<0);
 const Z=(e.y+(hero_?8:6))/T;const Y=tg(e.x/T,Z);d.sp.position.set(e.x/T,Y+(hero_?bob()/T:0),Z);d.sh.position.set(e.x/T,Y+.08,Z-.06);d.sp.material.opacity=1;d.sp.material.color.set(now<(e.hit||0)||(hero_&&now<swing+150)?0xffaaaa:0xffffff)}
 C3.aspect=vw/vh;C3.updateProjectionMatrix();const j=8/z;const hP=tg(P.x/T,P.y/T);C3.position.set(P.x/T,j+hP,P.y/T+j);C3.lookAt(P.x/T,hP+.5,P.y/T);R3.render(S3,C3)}catch(err){console.error(err);$('hd').checked=false;c.hidden=true;S3=null}}
 const bob=()=>P.m?Math.abs(Math.sin(performance.now()*Math.PI/300))*2.5:0;
 const baris=(e,fr)=>fr<4?0:fr<8?e.d||0:e.d8??[0,6,2,4][e.d||0];
-const kunci=n=>n.replace(/(_idle)?_\d+x\d+\.\w+.*$/i,'');
-function pose(){const a=A[hero];return!P.m&&A.find(b=>b.kind==='x'&&kunci(b.name)===kunci(a.name))||a}
-function kolom(a){const fc=a.fc||1;return a.kind==='x'?(performance.now()/250|0)%fc:P.m?(performance.now()/(fc>=6?110:150)|0)%fc:0}
-function drawHero(){const a=pose(),fc=a.fc||1,fr=a.fr||1,w=A[hero].w*T,h=w*(a.img.height/fr)/(a.img.width/fc);
-shadow(x,P.x,P.y+8,w);x.save();x.translate(P.x,P.y+8-bob());if(fr<4)x.scale(P.f,1);frame(x,a,kolom(a),baris(P,fr),-w/2,-h,w,h);x.restore()}
+const kunci=n=>n.replace(/(_idle|_hurt|_die)?_\d+x\d+\.\w+.*$/i,'');
+let mati=0;
+const aksi=t=>A.find(b=>b.kind==='x'&&b.name.includes('_'+t+'_')&&kunci(b.name)===kunci(A[hero].name));
+function pose(){return(mati?aksi('die'):performance.now()<hurt-500&&aksi('hurt')||!P.m&&aksi('idle'))||A[hero]}
+function kolom(a){const fc=a.fc||1,now=performance.now();if(a.kind!=='x')return P.m?(now/(fc>=6?110:150)|0)%fc:0;
+if(a.name.includes('_die_'))return Math.min(fc-1,(now-mati+2000)/220|0);if(a.name.includes('_hurt_'))return Math.max(0,Math.min(fc-1,(now-hurt+1000)/125|0));return(now/250|0)%fc}
+function ukur(a){const b=A[hero],k=b.w/(b.img.width/(b.fc||1));return[a.img.width/(a.fc||1)*k,a.img.height/(a.fr||1)*k]}
+function drawHero(){const a=pose(),fr=a.fr||1,[u,v]=ukur(a),w=u*T,h=v*T;
+if(!a.name.includes('_die_'))shadow(x,P.x,P.y+8,A[hero].w*T);x.save();x.translate(P.x,P.y+8-bob());if(fr<4)x.scale(P.f,1);frame(x,a,kolom(a),baris(P,fr),-w/2,-h,w,h);x.restore()}
 let pvi=0;function animPv(){const a=A[pvi];if(!a||(a.fc||1)<2)return;const q=$('pv').getContext('2d'),w=a.img.width/a.fc,h=a.img.height/(a.fr||1),k=Math.min(128/w,128/h);q.imageSmoothingEnabled=false;q.clearRect(0,0,128,128);frame(q,a,(performance.now()/130|0)%a.fc,0,(128-w*k)/2,(128-h*k)/2,w*k,h*k)}
 function drawObj(a,cx,by){const w=a.w*T,h=w*a.img.height/a.img.width;x.drawImage(a.img,cx-w/2,by-h,w,h)}
 function loop(){const v=$('view'),vw=v.clientWidth,vh=v.clientHeight;if(cv.width!==vw||cv.height!==vh){cv.width=vw;cv.height=vh}
-if(play){let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(dx)P.f=dx;if(dx||dy)P.d8=[[5,4,3],[6,0,2],[7,0,1]][dy+1][dx+1];P.m=!!(dx||dy);if(dy)P.d=dy>0?0:3;if(dx)P.d=dx<0?1:2;if(!solid(P.x+dx*2+dx*8,P.y))P.x+=dx*2;if(!solid(P.x,P.y+dy*2+dy*4))P.y+=dy*2;gerak();if(talk&&Math.hypot(talk.x-P.x,talk.y-P.y)>T*2.2)tutup();cam={x:P.x,y:P.y}}
+if(play){let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),dy=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);if(mati)dx=dy=0;if(dx)P.f=dx;if(dx||dy)P.d8=[[5,4,3],[6,0,2],[7,0,1]][dy+1][dx+1];P.m=!!(dx||dy);if(dy)P.d=dy>0?0:3;if(dx)P.d=dx<0?1:2;if(!solid(P.x+dx*2+dx*8,P.y))P.x+=dx*2;if(!solid(P.x,P.y+dy*2+dy*4))P.y+=dy*2;gerak();if(talk&&Math.hypot(talk.x-P.x,talk.y-P.y)>T*2.2)tutup();cam={x:P.x,y:P.y}}
 x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,vw,vh);x.imageSmoothingEnabled=false;x.setTransform(z,0,0,z,Math.round(vw/2-cam.x*z),Math.round(vh/2-cam.y*z));
 const x0=Math.max(0,(cam.x-vw/2/z)/T-4|0),x1=Math.min(W,(cam.x+vw/2/z)/T+5|0),y0=Math.max(0,(cam.y-vh/2/z)/T-2|0),y1=Math.min(H,(cam.y+vh/2/z)/T+22|0);
 for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++)env(x,A[G[j*W+i]],i*T,j*T,T+.5,T+.5);
@@ -181,7 +185,7 @@ const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);
 $('imp').onchange=async e=>{const kind=$('kind').value,cut=+$('cut').value|0,ow=Math.max(1,+$('ow').value||2);
 for(const f of e.target.files){const url=URL.createObjectURL(f),fc=cut?1:Math.max(1,+$('fc').value|0),fr=cut?1:Math.max(1,+$('fr').value|0);try{const im=await loadImg(url),cw=cut||im.width,ch=cut||im.height;let n=0;
 for(let j=0;j+ch<=im.height;j+=ch)for(let i=0;i+cw<=im.width&&n<200;i+=cw){const k=Math.min(1,(fc*fr>1?2048:256)/Math.max(cw,ch)),c=mk(Math.max(1,cw*k|0),Math.max(1,ch*k|0),q=>q.drawImage(im,i,j,cw,ch,0,0,cw*k,ch*k));
-const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;if(!d.some((v,p)=>p%4===3&&v))continue;add(f.name+(cut?' #'+n:''),kind,c,kind==='g'?1:ow);Object.assign(A[A.length-1],{fc,fr});rapikan(A[A.length-1]);if(/_idle_\d/i.test(f.name))A[A.length-1].kind='x';n++}
+const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;if(!d.some((v,p)=>p%4===3&&v))continue;add(f.name+(cut?' #'+n:''),kind,c,kind==='g'?1:ow);Object.assign(A[A.length-1],{fc,fr});rapikan(A[A.length-1]);if(/_(idle|hurt|die)_\d/i.test(f.name))A[A.length-1].kind='x';n++}
 if(n){if(kind==='c'&&A[A.length-n].kind==='c')hero=A.length-n;else sel=A.length-n;preview(A.length-n)}else $('nm').textContent='Tidak ada potongan: cek ukuran px.'}catch(_){$('nm').textContent=f.name+' tidak bisa dibuka.'}URL.revokeObjectURL(url)}
 e.target.value='';mmDirty=true;palette()};
 async function saveFile(filename,blobData){const d=window.claude&&await window.claude.use('downloads');
@@ -203,7 +207,7 @@ return out}
 async function muat(){$('nm').textContent='Memuat asset…';let n=0,gagal=0;
 try{const list=await daftar();for(const d in FOLDER)for(const file of list[d]||[]){const name=d+'/'+file;if(A.some(a=>a.name===name))continue;
 try{const g=file.match(/_(\d+)x(\d+)\.\w+$/),im=await loadImg(['asset',d,...file.split('/')].map(encodeURIComponent).join('/')),k=Math.min(1,(g?2048:256)/Math.max(im.width,im.height)),c=mk(Math.max(1,im.width*k|0),Math.max(1,im.height*k|0),q=>q.drawImage(im,0,0,im.width*k,im.height*k));
-add(name,FOLDER[d][0],c,FOLDER[d][1]);if(g){Object.assign(A[A.length-1],{fc:+g[1]||1,fr:+g[2]||1});if(/_idle_\d/i.test(file))A[A.length-1].kind='x';else if(d==='karakter')hero=A.length-1}rapikan(A[A.length-1]);const b=d==='tanah'&&BASE[file.replace(IMG,'').replace(/_\d+x\d+$/,'').toLowerCase()];if(typeof b==='number')Object.assign(A[b],{img:c,fc:g?+g[1]||1:1,fr:g?+g[2]||1:1});n++}catch(_){gagal++}}}catch(_){}
+add(name,FOLDER[d][0],c,FOLDER[d][1]);if(g){Object.assign(A[A.length-1],{fc:+g[1]||1,fr:+g[2]||1});if(/_(idle|hurt|die)_\d/i.test(file))A[A.length-1].kind='x';else if(d==='karakter')hero=A.length-1}rapikan(A[A.length-1]);const b=d==='tanah'&&BASE[file.replace(IMG,'').replace(/_\d+x\d+$/,'').toLowerCase()];if(typeof b==='number')Object.assign(A[b],{img:c,fc:g?+g[1]||1:1,fr:g?+g[2]||1:1});n++}catch(_){gagal++}}}catch(_){}
 palette();mmDirty=true;$('nm').textContent=n?n+' asset dimuat'+(gagal?', '+gagal+' gagal':''):'Tidak ada asset baru. Buka lewat GitHub Pages atau server lokal.';return n}
 $('dir').onclick=muat;
 gen();palette();preview(0);loop();muat().then(n=>{if(n)gen()});
