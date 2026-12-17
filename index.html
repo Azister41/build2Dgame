@@ -135,14 +135,18 @@ try{R3??=new THREE.WebGLRenderer({canvas:c,antialias:true});if(!S3)bangun();
 const now=performance.now(),v=$('view'),vw=v.clientWidth,vh=v.clientHeight;R3.setPixelRatio(Math.min(2,devicePixelRatio));R3.setSize(vw,vh,false);
 for(const [a,t] of shared){const n=(now/220|0)%((a.fc||1)*(a.fr||1));setFrame(t,a,n%(a.fc||1),n/(a.fc||1)|0)}
 const list=[P,...E,...N];for(const [e,d] of dyn)if(!list.includes(e)){S3.remove(d.sp,d.sh);d.t.dispose();d.sp.material.dispose();d.sh.material.dispose();dyn.delete(e)}
-for(const e of list){const hero_=e===P,a=A[hero_?hero:e.a],fc=a.fc||1,fr=a.fr||1;let d=dyn.get(e);if(!d){const t=tex(a.img);d={t,sp:sprite(t,a),sh:bayang(a.w)};dyn.set(e,d)}
-const col=hero_?(P.m?(now/150|0)%fc:0):e.n&&fr>=4?0:(now/160|0)%fc;setFrame(d.t,a,col,baris(e,fr),fr<4&&e.f<0);
+for(const e of list){const hero_=e===P,a=hero_?pose():A[e.a],fc=a.fc||1,fr=a.fr||1;let d=dyn.get(e);if(!d){const t=tex(a.img);d={t,sp:sprite(t,a),sh:bayang(a.w)};dyn.set(e,d)}
+if(hero_&&d.a!==a){d.t.dispose();d.t=tex(a.img);d.sp.material.map=d.t;d.a=a;const w=A[hero].w;d.sp.scale.set(w,w*(a.img.height/fr)/(a.img.width/fc),1)}
+const col=hero_?kolom(a):e.n&&fr>=4?0:(now/160|0)%fc;setFrame(d.t,a,col,baris(e,fr),fr<4&&e.f<0);
 const Z=(e.y+(hero_?8:6))/T;const Y=tg(e.x/T,Z);d.sp.position.set(e.x/T,Y+(hero_?bob()/T:0),Z);d.sh.position.set(e.x/T,Y+.08,Z-.06);d.sp.material.opacity=1;d.sp.material.color.set(now<(e.hit||0)||(hero_&&now<swing+150)?0xffaaaa:0xffffff)}
 C3.aspect=vw/vh;C3.updateProjectionMatrix();const j=8/z;const hP=tg(P.x/T,P.y/T);C3.position.set(P.x/T,j+hP,P.y/T+j);C3.lookAt(P.x/T,hP+.5,P.y/T);R3.render(S3,C3)}catch(err){console.error(err);$('hd').checked=false;c.hidden=true;S3=null}}
 const bob=()=>P.m?Math.abs(Math.sin(performance.now()*Math.PI/300))*2.5:0;
 const baris=(e,fr)=>fr<4?0:fr<8?e.d||0:e.d8??[0,6,2,4][e.d||0];
-function drawHero(){const a=A[hero],fc=a.fc||1,fr=a.fr||1,w=a.w*T,h=w*(a.img.height/fr)/(a.img.width/fc),col=P.m?(performance.now()/150|0)%fc:0;
-shadow(x,P.x,P.y+8,w);x.save();x.translate(P.x,P.y+8-bob());if(fr<4)x.scale(P.f,1);frame(x,a,col,baris(P,fr),-w/2,-h,w,h);x.restore()}
+const kunci=n=>n.replace(/(_idle)?_\d+x\d+\.\w+.*$/i,'');
+function pose(){const a=A[hero];return!P.m&&A.find(b=>b.kind==='x'&&kunci(b.name)===kunci(a.name))||a}
+function kolom(a){const fc=a.fc||1;return a.kind==='x'?(performance.now()/250|0)%fc:P.m?(performance.now()/(fc>=6?110:150)|0)%fc:0}
+function drawHero(){const a=pose(),fc=a.fc||1,fr=a.fr||1,w=A[hero].w*T,h=w*(a.img.height/fr)/(a.img.width/fc);
+shadow(x,P.x,P.y+8,w);x.save();x.translate(P.x,P.y+8-bob());if(fr<4)x.scale(P.f,1);frame(x,a,kolom(a),baris(P,fr),-w/2,-h,w,h);x.restore()}
 let pvi=0;function animPv(){const a=A[pvi];if(!a||(a.fc||1)<2)return;const q=$('pv').getContext('2d'),w=a.img.width/a.fc,h=a.img.height/(a.fr||1),k=Math.min(128/w,128/h);q.imageSmoothingEnabled=false;q.clearRect(0,0,128,128);frame(q,a,(performance.now()/130|0)%a.fc,0,(128-w*k)/2,(128-h*k)/2,w*k,h*k)}
 function drawObj(a,cx,by){const w=a.w*T,h=w*a.img.height/a.img.width;x.drawImage(a.img,cx-w/2,by-h,w,h)}
 function loop(){const v=$('view'),vw=v.clientWidth,vh=v.clientHeight;if(cv.width!==vw||cv.height!==vh){cv.width=vw;cv.height=vh}
@@ -177,8 +181,8 @@ const loadImg=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);
 $('imp').onchange=async e=>{const kind=$('kind').value,cut=+$('cut').value|0,ow=Math.max(1,+$('ow').value||2);
 for(const f of e.target.files){const url=URL.createObjectURL(f),fc=cut?1:Math.max(1,+$('fc').value|0),fr=cut?1:Math.max(1,+$('fr').value|0);try{const im=await loadImg(url),cw=cut||im.width,ch=cut||im.height;let n=0;
 for(let j=0;j+ch<=im.height;j+=ch)for(let i=0;i+cw<=im.width&&n<200;i+=cw){const k=Math.min(1,(fc*fr>1?2048:256)/Math.max(cw,ch)),c=mk(Math.max(1,cw*k|0),Math.max(1,ch*k|0),q=>q.drawImage(im,i,j,cw,ch,0,0,cw*k,ch*k));
-const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;if(!d.some((v,p)=>p%4===3&&v))continue;add(f.name+(cut?' #'+n:''),kind,c,kind==='g'?1:ow);Object.assign(A[A.length-1],{fc,fr});rapikan(A[A.length-1]);n++}
-if(n){if(kind==='c')hero=A.length-n;else sel=A.length-n;preview(A.length-n)}else $('nm').textContent='Tidak ada potongan: cek ukuran px.'}catch(_){$('nm').textContent=f.name+' tidak bisa dibuka.'}URL.revokeObjectURL(url)}
+const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;if(!d.some((v,p)=>p%4===3&&v))continue;add(f.name+(cut?' #'+n:''),kind,c,kind==='g'?1:ow);Object.assign(A[A.length-1],{fc,fr});rapikan(A[A.length-1]);if(/_idle_\d/i.test(f.name))A[A.length-1].kind='x';n++}
+if(n){if(kind==='c'&&A[A.length-n].kind==='c')hero=A.length-n;else sel=A.length-n;preview(A.length-n)}else $('nm').textContent='Tidak ada potongan: cek ukuran px.'}catch(_){$('nm').textContent=f.name+' tidak bisa dibuka.'}URL.revokeObjectURL(url)}
 e.target.value='';mmDirty=true;palette()};
 async function saveFile(filename,blobData){const d=window.claude&&await window.claude.use('downloads');
 try{if(d)await d.save({filename,data:blobData});else{const a=document.createElement('a');a.href=URL.createObjectURL(blobData);a.download=filename;a.click()}}catch(_){$('nm').textContent='Penyimpanan dibatalkan.'}}
@@ -199,7 +203,7 @@ return out}
 async function muat(){$('nm').textContent='Memuat asset…';let n=0,gagal=0;
 try{const list=await daftar();for(const d in FOLDER)for(const file of list[d]||[]){const name=d+'/'+file;if(A.some(a=>a.name===name))continue;
 try{const g=file.match(/_(\d+)x(\d+)\.\w+$/),im=await loadImg(['asset',d,...file.split('/')].map(encodeURIComponent).join('/')),k=Math.min(1,(g?2048:256)/Math.max(im.width,im.height)),c=mk(Math.max(1,im.width*k|0),Math.max(1,im.height*k|0),q=>q.drawImage(im,0,0,im.width*k,im.height*k));
-add(name,FOLDER[d][0],c,FOLDER[d][1]);if(g){Object.assign(A[A.length-1],{fc:+g[1]||1,fr:+g[2]||1});if(d==='karakter')hero=A.length-1}rapikan(A[A.length-1]);const b=d==='tanah'&&BASE[file.replace(IMG,'').replace(/_\d+x\d+$/,'').toLowerCase()];if(typeof b==='number')Object.assign(A[b],{img:c,fc:g?+g[1]||1:1,fr:g?+g[2]||1:1});n++}catch(_){gagal++}}}catch(_){}
+add(name,FOLDER[d][0],c,FOLDER[d][1]);if(g){Object.assign(A[A.length-1],{fc:+g[1]||1,fr:+g[2]||1});if(/_idle_\d/i.test(file))A[A.length-1].kind='x';else if(d==='karakter')hero=A.length-1}rapikan(A[A.length-1]);const b=d==='tanah'&&BASE[file.replace(IMG,'').replace(/_\d+x\d+$/,'').toLowerCase()];if(typeof b==='number')Object.assign(A[b],{img:c,fc:g?+g[1]||1:1,fr:g?+g[2]||1:1});n++}catch(_){gagal++}}}catch(_){}
 palette();mmDirty=true;$('nm').textContent=n?n+' asset dimuat'+(gagal?', '+gagal+' gagal':''):'Tidak ada asset baru. Buka lewat GitHub Pages atau server lokal.';return n}
 $('dir').onclick=muat;
 gen();palette();preview(0);loop();muat().then(n=>{if(n)gen()});
