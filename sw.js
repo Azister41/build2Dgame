@@ -1,6 +1,6 @@
 // Service worker: cache app shell + aset lokal, stale-while-revalidate untuk CDN.
 // Naikkan VERSION setiap kali ada perubahan file supaya cache lama diganti.
-const VERSION = 'isometrik-v1';
+const VERSION = 'lunara-v2';
 const SHELL = [
   './', './index.html', './peta-awan.html', './manifest.json',
   './css/style.css', './css/peta-awan.css',
