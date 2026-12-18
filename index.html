@@ -2152,6 +2152,7 @@
             let portalLight = null;
             const portalWorldCenter = new THREE.Vector3(-7.4, 1.4, 7.4);
             let portalToastCooldown = 0;
+            let portalTravelling = false;
             let portalToastTimer = null;
 
             // State machine portal 3D halus: dormant -> active (fade & scale in + idle pulse)
@@ -2716,7 +2717,8 @@
 
             function buildPlayer() {
                 playerGroup = new THREE.Group();
-                playerGroup.position.set(0, 1.3, 0);
+                const cameFromAwan = new URLSearchParams(location.search).get('from') === 'awan';
+                playerGroup.position.set(cameFromAwan ? -5.2 : 0, 1.3, cameFromAwan ? 5.2 : 0);
                 playerGroup.scale.set(0.68, 0.68, 0.68);
 
                 playerBodyGroup = new THREE.Group();
@@ -3708,10 +3710,42 @@
             const scratchMove = new THREE.Vector3();
             const scratchUp = new THREE.Vector3(0, 1, 0);
 
+            // Awan senja melayang di bawah pulau (palet dusk, bergerak pelan)
+            const underClouds = new THREE.Group();
+            scene.add(underClouds);
+            (function buildUnderClouds() {
+                const palette = [0x4a4f94, 0x7a568f, 0xa86c8e];
+                const cloudSphere = new THREE.SphereGeometry(1, 12, 9);
+                [[-16, -7, -10, 9], [12, -10, -14, 11], [-8, -12, 12, 10],
+                 [18, -8, 10, 8], [0, -15, -2, 13], [-22, -11, -2, 8]].forEach(function (c, i) {
+                    const g = new THREE.Group();
+                    const mat = new THREE.MeshLambertMaterial({
+                        color: palette[i % palette.length], emissive: 0x2a2250,
+                        emissiveIntensity: 0.35, transparent: true, opacity: 0.82
+                    });
+                    for (let k = 0; k < 9; k++) {
+                        const m = new THREE.Mesh(cloudSphere, mat);
+                        const a = k / 9 * Math.PI * 2 + i;
+                        m.position.set(Math.cos(a) * c[3] * 0.45, Math.sin(k * 1.7) * 0.8, Math.sin(a) * c[3] * 0.3);
+                        m.scale.setScalar(c[3] * (0.35 + 0.1 * (k % 3)));
+                        g.add(m);
+                    }
+                    g.position.set(c[0], c[1], c[2]);
+                    g.userData.v = 0.35 + i * 0.07;
+                    g.userData.baseY = c[1];
+                    underClouds.add(g);
+                });
+            })();
+
             function animate() {
                 requestAnimationFrame(animate);
                 const delta = Math.min(clock.getDelta(), 0.05);
                 const elapsed = clock.getElapsedTime();
+                underClouds.children.forEach(function (c) {
+                    c.position.x += delta * c.userData.v;
+                    if (c.position.x > 30) c.position.x = -30;
+                    c.position.y = c.userData.baseY + Math.sin(elapsed * 0.6 + c.userData.v * 5) * 0.4;
+                });
 
                 // Kamera mengikuti pemain secara halus dalam perspektif isometrik
                 if (playerGroup) {
@@ -3814,9 +3848,9 @@
                     if (distToPortal < 3.8 && !portalState.active) {
                         triggerPortalOpen();
                     }
-                    if (distToPortal < 1.8 && portalState.blend > 0.7 && portalToastCooldown <= 0) {
-                        showPortalToast();
-                        portalToastCooldown = 3.5;
+                    if (distToPortal < 1.8 && portalState.blend > 0.7 && !portalTravelling) {
+                        portalTravelling = true;
+                        window.location.href = 'peta-awan.html';
                     }
                 }
 
