@@ -2706,6 +2706,14 @@ window.onload = function () {
             const beamDirWorld = new THREE.Vector3();
             let hasExplodedThisCast = false;
 
+            let sharedExpLight = null;
+            function getSharedExpLight() {
+                if (!sharedExpLight) {
+                    sharedExpLight = new THREE.PointLight(0xff3b2f, 0, 10, 1.5);
+                    scene.add(sharedExpLight);
+                }
+                return sharedExpLight;
+            }
             function spawnExplosion(hitPoint) {
                 const expGroup = new THREE.Group();
                 expGroup.position.copy(hitPoint);
@@ -2741,8 +2749,8 @@ window.onload = function () {
                 }
                 expGroup.add(spikesGroup);
 
-                const flashLight = new THREE.PointLight(0xff3b2f, 8.5, 10, 1.5);
-                expGroup.add(flashLight);
+                const flashLight = getSharedExpLight();
+                flashLight.position.copy(hitPoint).add(new THREE.Vector3(0, 1, 0));
 
                 const emberCount = 26;
                 const emberGeo = new THREE.BufferGeometry();
@@ -3137,7 +3145,10 @@ window.onload = function () {
                 wanderTarget = new THREE.Vector3((Math.random() * 2 - 1) * WANDER_BOUND, 0, (Math.random() * 2 - 1) * WANDER_BOUND);
             }
             function buildWanderNpc() {
-                if (!window.luminaNPC && window.initLumina) window.luminaNPC = window.initLumina(diorama);
+                if (!window.luminaNPC && window.initLumina) {
+                    try { window.luminaNPC = window.initLumina(diorama); }
+                    catch (err) { console.error('Lumina gagal dibuat:', err); }
+                }
                 if (!window.luminaNPC) return;
                 wanderNpc = window.luminaNPC.root;
                 wanderNpc.position.set(-2.5, 0, -3);
@@ -4115,10 +4126,8 @@ window.onload = function () {
             // Pre-compile shader untuk kondisi "ada 1 lampu ledakan" agar tidak patah (stutter) saat serangan pertama
             (function prewarmExplosionShader() {
                 try {
-                    const tmp = new THREE.PointLight(0xff3b2f, 0, 10, 1.5);
-                    scene.add(tmp);
+                    getSharedExpLight();
                     renderer.compile(scene, camera);
-                    scene.remove(tmp);
                 } catch (e) { console.warn('prewarm dilewati', e); }
             })();
 
