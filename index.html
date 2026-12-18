@@ -632,7 +632,7 @@
 
             const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 200);
 
-            const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: false, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
             renderer.shadowMap.enabled = true;
@@ -3418,6 +3418,23 @@
             buildRuins();
             buildObelisk();
             buildFoliageAndPath();
+            // Objek diorama yang tidak pernah bergerak: matriksnya dibekukan (hemat CPU tiap frame)
+            (function freezeStaticWorld() {
+                const dynamic = new Set();
+                [magicCircleMesh, magicRingOuter, portalVortexOuter, portalVortexInner, portalRimMesh, portalEmbers, magicParticles]
+                    .forEach(function (o) { if (o) dynamic.add(o); });
+                obeliskDebris.forEach(function (o) { dynamic.add(o); });
+                diorama.updateMatrixWorld(true);
+                diorama.children.slice().forEach(function (root) {
+                    if (dynamic.has(root)) return;
+                    root.traverse(function (o) {
+                        if (dynamic.has(o)) return;
+                        o.updateMatrix();
+                        o.matrixAutoUpdate = false;
+                    });
+                });
+            })();
+
             buildPlayer();
             buildNPC();
 
@@ -3497,10 +3514,14 @@
             const hudStaminaTrack = document.getElementById('hud-stamina-track');
             const portalToast = document.getElementById('portal-toast');
 
+            const hudLast = { hp: '', mp: '', st: '' };
             function updateHudBars() {
-                if (hudHpFill) hudHpFill.style.width = Math.max(0, Math.min(100, (playerState.hp / playerState.maxHp) * 100)) + '%';
-                if (hudMpFill) hudMpFill.style.width = Math.max(0, Math.min(100, (playerState.mp / playerState.maxMp) * 100)) + '%';
-                if (hudStaminaFill) hudStaminaFill.style.width = Math.max(0, Math.min(100, (playerState.stamina / playerState.maxStamina) * 100)) + '%';
+                const hp = Math.max(0, Math.min(100, (playerState.hp / playerState.maxHp) * 100)).toFixed(1) + '%';
+                const mp = Math.max(0, Math.min(100, (playerState.mp / playerState.maxMp) * 100)).toFixed(1) + '%';
+                const st = Math.max(0, Math.min(100, (playerState.stamina / playerState.maxStamina) * 100)).toFixed(1) + '%';
+                if (hudHpFill && hp !== hudLast.hp) { hudHpFill.style.width = hp; hudLast.hp = hp; }
+                if (hudMpFill && mp !== hudLast.mp) { hudMpFill.style.width = mp; hudLast.mp = mp; }
+                if (hudStaminaFill && st !== hudLast.st) { hudStaminaFill.style.width = st; hudLast.st = st; }
             }
 
             function showPortalToast() {
@@ -3692,6 +3713,10 @@
             // ==========================================
             const clock = new THREE.Clock();
             const bubbleWorldPos = new THREE.Vector3();
+            const scratchForward = new THREE.Vector3();
+            const scratchRight = new THREE.Vector3();
+            const scratchMove = new THREE.Vector3();
+            const scratchUp = new THREE.Vector3(0, 1, 0);
 
             function animate() {
                 requestAnimationFrame(animate);
@@ -3830,6 +3855,12 @@
                     const p = exp.age / exp.duration;
                     if (p >= 1.0) {
                         scene.remove(exp.group);
+                        exp.group.traverse(function (o) {
+                            if (o.geometry) o.geometry.dispose();
+                        });
+                        exp.coreMat.dispose(); exp.outerCoreMat.dispose();
+                        exp.ringMat1.dispose(); exp.ringMat2.dispose();
+                        exp.spikeMat.dispose(); exp.emberMat.dispose();
                         activeExplosions.splice(i, 1);
                         continue;
                     }
@@ -3913,13 +3944,13 @@
                     const normX = moveX / Math.max(1, inputMag);
                     const normY = moveY / Math.max(1, inputMag);
 
-                    const forward = new THREE.Vector3();
+                    const forward = scratchForward;
                     camera.getWorldDirection(forward);
                     forward.y = 0;
                     forward.normalize();
 
-                    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
-                    const moveDir = new THREE.Vector3().addScaledVector(forward, -normY).addScaledVector(right, normX).normalize();
+                    const right = scratchRight.crossVectors(forward, scratchUp).normalize();
+                    const moveDir = scratchMove.set(0, 0, 0).addScaledVector(forward, -normY).addScaledVector(right, normX).normalize();
 
                     const currentSpeed = playerState.speed * (1 + fb * 0.25);
                     playerGroup.position.x = Math.max(-playerState.boundLimit, Math.min(playerState.boundLimit, playerGroup.position.x + moveDir.x * currentSpeed * delta));
@@ -4162,6 +4193,16 @@
                 renderer.render(scene, camera);
                 window.__hideLoader();
             }
+
+            // Pre-compile shader untuk kondisi "ada 1 lampu ledakan" agar tidak patah (stutter) saat serangan pertama
+            (function prewarmExplosionShader() {
+                try {
+                    const tmp = new THREE.PointLight(0xff3b2f, 0, 10, 1.5);
+                    scene.add(tmp);
+                    renderer.compile(scene, camera);
+                    scene.remove(tmp);
+                } catch (e) { console.warn('prewarm dilewati', e); }
+            })();
 
             animate();
         }
