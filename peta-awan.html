@@ -264,7 +264,83 @@
     <script src="js/assets/peta-textures.js"></script>
     <script src="js/assets/peta-grass.js"></script>
     <script src="js/dodge-3d.js"></script>
+    <script src="js/lumina.js"></script>
     <script src="js/peta-main.js"></script>
     <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");}</script>
+  <div id="lumina-host" style="display:none">
+  <div id="lumina-canvas-container"></div>
+
+  <div class="hud-header">
+    <div class="badge-card">
+      <h1>Roh Rubah Berjubah Putih</h1>
+      <p>Model 3D Prosedural • Three.js</p>
+    </div>
+  </div>
+
+  <button id="btn-toggle-panel" class="toggle-panel-btn" type="button">Kontrol</button>
+
+  <div id="control-panel" class="control-panel">
+    <div>
+      <div class="section-label">Latar Belakang</div>
+      <div class="btn-grid">
+        <button class="ctrl-btn active" data-bg="white" type="button">Putih</button>
+        <button class="ctrl-btn" data-bg="mist" type="button">Kabut</button>
+        <button class="ctrl-btn" data-bg="night" type="button">Malam</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Sudut Kamera</div>
+      <div class="btn-grid-2">
+        <button class="ctrl-btn" data-cam="front" type="button">Depan</button>
+        <button class="ctrl-btn" data-cam="side" type="button">Samping</button>
+        <button class="ctrl-btn" data-cam="back" type="button">Belakang</button>
+        <button class="ctrl-btn" data-cam="reset" type="button">Reset</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">Mode Animasi</div>
+      <div class="btn-grid">
+        <button class="ctrl-btn" data-anim="idle" type="button">Diam</button>
+        <button class="ctrl-btn" data-anim="float" type="button">Melayang</button>
+        <button class="ctrl-btn active" data-anim="walk" type="button">Jalan</button>
+      </div>
+      <div class="speed-row" id="speed-wrap">
+        <div class="speed-header">
+          <span>Kecepatan Jalan</span>
+          <span id="speed-val">1.0×</span>
+        </div>
+        <input id="walk-speed" class="ctrl-slider" type="range" min="0.4" max="2.2" step="0.1" value="1.0" />
+      </div>
+    </div>
+
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <div class="section-label" style="margin-bottom:0;">Opsi Model</div>
+      <div class="toggle-row" id="opt-spirits" role="button" tabindex="0">
+        <span>Tampilkan Arwah</span>
+        <div class="switch on"></div>
+      </div>
+      <div class="toggle-row" id="opt-autorotate" role="button" tabindex="0">
+        <span>Putar Otomatis</span>
+        <div class="switch"></div>
+      </div>
+      <div class="toggle-row" id="opt-wireframe" role="button" tabindex="0">
+        <span>Mode Wireframe</span>
+        <div class="switch"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hint-pill">Seret untuk memutar • Scroll / cubit untuk zoom • Klik ganda untuk reset</div>
+
+  <div id="lumina-error-banner" class="error-banner">
+    <div class="error-box">
+      <h2 style="font-size:15px; margin-bottom:8px;">WebGL Tidak Tersedia</h2>
+      <p style="font-size:13px; color:#475569;">Browser atau perangkat Anda tidak mendukung tampilan 3D Three.js saat ini.</p>
+    </div>
+  </div>
+
+</div>
 </body>
 </html>
