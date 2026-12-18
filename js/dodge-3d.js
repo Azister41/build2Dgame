@@ -1,182 +1,170 @@
 // ============================================================
-// EFEK DODGE 3D MURNI (TANPA PNG / SPRITE) UNTUK THREE.JS
-// File: dodge-3d.js
+// DODGE 3D (TANPA SPRITE) — mengikuti referensi:
+// lingkaran rune di kaki -> tubuh mengecil & larut jadi partikel
+// merah dengan pusaran rune -> tubuh muncul lagi dari partikel.
+// Pemakaian (di main.js):
+//   const dodgeFx = createDodgeFx3D(playerGroup);          // setelah buildPlayer()
+//   updateDodgeFx3D(dodgeFx, playerBodyGroup, playerState); // tiap frame di animate()
 // ============================================================
-// Cara pakai di js/main.js:
-// 1. Panggil const dodgeFx = createDodgeFx3D(playerGroup);
-//    (setelah pembuatan playerGroup & playerBodyGroup)
-// 2. Di dalam fungsi animate(), panggil:
-//    updateDodgeFx3D(dodgeFx, playerBodyGroup, playerState);
-// 3. Hapus atau sembunyikan dodgeSprite (sprite 2D lama).
-// ============================================================
+
+function makeDodgeRuneTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 512, 512);
+  g.strokeStyle = '#ffffff';
+  g.lineWidth = 6;
+  g.lineCap = 'round';
+  g.shadowColor = '#ff2a3a';
+  g.shadowBlur = 18;
+  g.beginPath(); g.arc(256, 256, 230, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(256, 256, 170, 0, Math.PI * 2); g.stroke();
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    const r = 200;
+    g.save();
+    g.translate(256 + Math.cos(a) * r, 256 + Math.sin(a) * r);
+    g.rotate(a + Math.PI / 2);
+    g.beginPath();
+    const n = 2 + (i % 3);
+    for (let k = 0; k < n; k++) {
+      const off = ((i * 7 + k * 3) % 5 - 2) * 3;
+      g.moveTo(-14, -12 + k * 12);
+      g.lineTo(14, -12 + k * 12 + off);
+    }
+    g.stroke();
+    g.restore();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  return tex;
+}
 
 function createDodgeFx3D(parentGroup) {
-  const dodgeFx3D = new THREE.Group();
-  dodgeFx3D.visible = false;
-  parentGroup.add(dodgeFx3D);
+  const group = new THREE.Group();
+  group.visible = false;
+  parentGroup.add(group);
 
-  // 1. Lingkaran sihir merah di bawah kaki (Double Ring + Heksagon Rune)
-  const dCircleOuter = new THREE.Mesh(
-    new THREE.RingGeometry(1.05, 1.25, 32),
-    new THREE.MeshBasicMaterial({
-      color: 0xff1e2d,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.9,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    })
-  );
-  dCircleOuter.rotation.x = -Math.PI / 2;
-  dCircleOuter.position.y = 0.05;
-  dodgeFx3D.add(dCircleOuter);
+  const runeTex = makeDodgeRuneTexture();
 
-  const dCircleInner = new THREE.Mesh(
-    new THREE.RingGeometry(0.65, 0.72, 6),
-    new THREE.MeshBasicMaterial({
-      color: 0xff6677,
-      side: THREE.DoubleSide,
-      transparent: true,
-      opacity: 0.85,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false
-    })
-  );
-  dCircleInner.rotation.x = -Math.PI / 2;
-  dCircleInner.position.y = 0.06;
-  dodgeFx3D.add(dCircleInner);
-
-  // 2. Pilar cahaya merah menyelubungi tubuh
-  const dPillarMat = new THREE.MeshBasicMaterial({
-    color: 0xff1122,
-    transparent: true,
-    opacity: 0,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false
+  // 1. Lingkaran rune di bawah kaki
+  const circleMat = new THREE.MeshBasicMaterial({
+    map: runeTex, color: 0xff2a3a, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false
   });
-  const dPillar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.65, 1.15, 3.3, 24, 1, true),
-    dPillarMat
-  );
-  dPillar.position.y = 1.65;
-  dodgeFx3D.add(dPillar);
+  const circle = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), circleMat);
+  circle.rotation.x = -Math.PI / 2;
+  circle.position.y = 0.05;
+  group.add(circle);
 
-  // 3. Dua pita orbit energi merah yang memutar tubuh
-  const dRibbonMat = new THREE.MeshBasicMaterial({
-    color: 0xff4455,
-    transparent: true,
-    opacity: 0.9,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false
+  // 2. Pilar cahaya merah
+  const pillarMat = new THREE.MeshBasicMaterial({
+    color: 0xff1122, transparent: true, opacity: 0, side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending, depthWrite: false
   });
-  const dRibbon1 = new THREE.Mesh(
-    new THREE.TorusGeometry(0.95, 0.04, 8, 48),
-    dRibbonMat
-  );
-  dRibbon1.position.y = 1.0;
-  dRibbon1.rotation.set(0.45, 0, 0.35);
-  dodgeFx3D.add(dRibbon1);
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1.2, 3.4, 24, 1, true), pillarMat);
+  pillar.position.y = 1.7;
+  group.add(pillar);
 
-  const dRibbon2 = new THREE.Mesh(
-    new THREE.TorusGeometry(0.85, 0.035, 8, 48),
-    dRibbonMat
-  );
-  dRibbon2.position.y = 1.9;
-  dRibbon2.rotation.set(-0.5, 0.4, -0.25);
-  dodgeFx3D.add(dRibbon2);
+  // 3. Dua pita rune berputar mengelilingi tubuh
+  const ringMat = new THREE.MeshBasicMaterial({
+    map: runeTex, color: 0xff4455, transparent: true, opacity: 0, side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const rings = [];
+  [[1.0, 0.9, 1], [1.5, 1.7, -1]].forEach(([y, r, dir]) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.9, 40, 1, true), ringMat);
+    m.position.y = y;
+    m.userData.dir = dir;
+    group.add(m);
+    rings.push(m);
+  });
 
-  // 4. Partikel merah (saat tubuh berubah jadi partikel)
-  const dPartCount = 90;
-  const dPartPos = new Float32Array(dPartCount * 3);
-  for (let i = 0; i < dPartCount; i++) {
-    const angle = Math.random() * Math.PI * 2;
-    const r = 0.2 + Math.random() * 1.0;
-    dPartPos[i * 3] = Math.cos(angle) * r;
-    dPartPos[i * 3 + 1] = Math.random() * 3.0;
-    dPartPos[i * 3 + 2] = Math.sin(angle) * r;
+  // 4. Partikel merah yang larut dari tubuh
+  const PART = 160;
+  const partGeo = new THREE.BufferGeometry();
+  const pos = new Float32Array(PART * 3);
+  const parts = [];
+  for (let i = 0; i < PART; i++) {
+    parts.push({
+      a: Math.random() * Math.PI * 2,
+      r: 0.2 + Math.random() * 0.9,
+      h: Math.random() * 2.8,
+      s: (Math.random() * 1.5 + 0.5) * (Math.random() < 0.5 ? -1 : 1)
+    });
   }
-  const dPartGeo = new THREE.BufferGeometry();
-  dPartGeo.setAttribute('position', new THREE.BufferAttribute(dPartPos, 3));
-  const dPartMat = new THREE.PointsMaterial({
-    color: 0xff3344,
-    size: 0.16,
-    transparent: true,
-    opacity: 0,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false
+  partGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const partMat = new THREE.PointsMaterial({
+    color: 0xff3344, size: 0.12, transparent: true, opacity: 0,
+    blending: THREE.AdditiveBlending, depthWrite: false
   });
-  const dParticles = new THREE.Points(dPartGeo, dPartMat);
-  dodgeFx3D.add(dParticles);
+  const points = new THREE.Points(partGeo, partMat);
+  group.add(points);
 
-  return {
-    group: dodgeFx3D,
-    dCircleOuter,
-    dCircleInner,
-    dPillar,
-    dPillarMat,
-    dRibbon1,
-    dRibbon2,
-    dRibbonMat,
-    dParticles,
-    dPartMat
-  };
+  return { group, circle, circleMat, pillarMat, ringMat, rings, partMat, partGeo, parts, pos };
 }
 
-function updateDodgeFx3D(fx, playerBodyGroup, playerState) {
-  if (playerState.isDodging) {
-    fx.group.visible = true;
-
-    // Sesuaikan nama timer/durasi jika di kodemu berbeda
-    const duration = playerState.dodgeDuration || 0.5;
-    const timer = playerState.dodgeTime || 0;
-    const t = Math.min(1, Math.max(0, timer / duration));
-
-    // Putar semua elemen 3D
-    fx.dCircleOuter.rotation.z += 0.12;
-    fx.dCircleInner.rotation.z -= 0.18;
-    fx.dRibbon1.rotation.y += 0.22;
-    fx.dRibbon2.rotation.y -= 0.26;
-    fx.dParticles.rotation.y += 0.12;
-
-    if (t < 0.3) {
-      // Tahap 1: Lingkaran sihir aktif, karakter mengecil masuk ke cahaya
-      const p = t / 0.3;
-      playerBodyGroup.visible = true;
-      playerBodyGroup.scale.setScalar(1 - p * 0.35);
-      fx.dPillarMat.opacity = p * 0.55;
-      fx.dPartMat.opacity = p * 0.9;
-      fx.dRibbonMat.opacity = p;
-    } else if (t < 0.65) {
-      // Tahap 2: Menghilang sepenuhnya jadi partikel & pita rune merah
-      const p = (t - 0.3) / 0.35;
-      const pulse = Math.sin(p * Math.PI);
-      playerBodyGroup.visible = false;
-      fx.dPillarMat.opacity = 0.55 + pulse * 0.35;
-      fx.dPartMat.opacity = 1.0;
-      fx.dParticles.scale.setScalar(1 + pulse * 0.4);
-      fx.dRibbonMat.opacity = 0.95;
-    } else {
-      // Tahap 3: Pilar cahaya mereda, karakter muncul kembali normal
-      const p = (t - 0.65) / 0.35;
-      playerBodyGroup.visible = true;
-      playerBodyGroup.scale.setScalar(0.65 + p * 0.35);
-      fx.dPillarMat.opacity = (1 - p) * 0.55;
-      fx.dPartMat.opacity = (1 - p) * 0.9;
-      fx.dRibbonMat.opacity = 1 - p;
-    }
-  } else {
+function updateDodgeFx3D(fx, body, state) {
+  if (!state.isDodging) {
     fx.group.visible = false;
-    playerBodyGroup.visible = true;
-    playerBodyGroup.scale.setScalar(1);
+    body.visible = true;
+    body.scale.setScalar(1);
+    fx.partMat.opacity = 0;
+    return;
   }
-}
 
-// Contoh integrasi cepat di dalam js/main.js:
-// ------------------------------------------------------------
-// // Di bagian setup karakter (setelah playerBodyGroup dibuat):
-// const dodgeFx = createDodgeFx3D(playerGroup);
-//
-// // Di dalam fungsi animate():
-// updateDodgeFx3D(dodgeFx, playerBodyGroup, playerState);
-// ------------------------------------------------------------
+  fx.group.visible = true;
+  const dur = state.dodgeDuration || 0.24;
+  const t = Math.min(1, Math.max(0, (state.dodgeTime || 0) / dur));
+  const time = performance.now() * 0.001;
+
+  // Putar lingkaran dan pita
+  fx.circle.rotation.z += 0.08;
+  fx.rings.forEach((m) => { m.rotation.y += 0.14 * m.userData.dir; });
+
+  let spread = 0;
+  if (t < 0.3) {
+    // Fase 1: lingkaran menyala, tubuh mengecil
+    const p = t / 0.3;
+    body.visible = true;
+    body.scale.setScalar(1 - p * 0.45);
+    fx.circle.scale.setScalar(0.6 + p * 0.6);
+    fx.circleMat.opacity = 0.4 + p * 0.6;
+    fx.pillarMat.opacity = p * 0.5;
+    fx.ringMat.opacity = p * 0.9;
+    fx.partMat.opacity = p * 0.5;
+    spread = p * 0.4;
+  } else if (t < 0.7) {
+    // Fase 2: tubuh larut jadi partikel dan pusaran rune
+    const p = (t - 0.3) / 0.4;
+    const pulse = Math.sin(p * Math.PI);
+    body.visible = false;
+    fx.circle.scale.setScalar(1.2 - p * 0.2);
+    fx.circleMat.opacity = 1 - p * 0.3;
+    fx.pillarMat.opacity = 0.5 + pulse * 0.3;
+    fx.ringMat.opacity = 0.95;
+    fx.partMat.opacity = 1;
+    spread = 0.4 + p * 0.8;
+  } else {
+    // Fase 3: partikel mengumpul kembali, tubuh muncul lagi
+    const p = (t - 0.7) / 0.3;
+    body.visible = true;
+    body.scale.setScalar(0.55 + p * 0.45);
+    fx.circleMat.opacity = (1 - p) * 0.9;
+    fx.pillarMat.opacity = (1 - p) * 0.5;
+    fx.ringMat.opacity = 1 - p;
+    fx.partMat.opacity = (1 - p) * 0.9;
+    spread = 1.2 * (1 - p) + 0.05;
+  }
+
+  // Gerakkan partikel: berputar dan naik, jarak ditentukan spread
+  const arr = fx.pos;
+  for (let i = 0; i < fx.parts.length; i++) {
+    const q = fx.parts[i];
+    const a = q.a + time * q.s;
+    const r = q.r * (0.3 + spread);
+    arr[i * 3] = Math.cos(a) * r;
+    arr[i * 3 + 1] = q.h * (0.4 + spread * 0.6);
+    arr[i * 3 + 2] = Math.sin(a) * r;
+  }
+  fx.partGeo.attributes.position.needsUpdate = true;
+}
