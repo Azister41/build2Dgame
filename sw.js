@@ -1,11 +1,11 @@
 // Service worker: cache app shell + aset lokal, stale-while-revalidate untuk CDN.
 // Naikkan VERSION setiap kali ada perubahan file supaya cache lama diganti.
-const VERSION = 'lunara-v2';
+const VERSION = 'lunara-v3';
 const SHELL = [
   './', './index.html', './peta-awan.html', './manifest.json',
-  './css/style.css', './css/peta-awan.css',
+  './css/style.css', './css/peta-awan.css', './css/lumina.css',
   './js/boot.js', './js/peta-boot.js', './js/dodge-3d.js',
-  './js/main.js', './js/peta-main.js',
+  './js/main.js', './js/peta-main.js', './js/lumina.js',
   './js/assets/textures.js', './js/assets/grass.js',
   './js/assets/peta-textures.js', './js/assets/peta-grass.js',
   './icons/icon-192.png', './icons/icon-512.png'
