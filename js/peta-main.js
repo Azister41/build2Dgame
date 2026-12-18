@@ -3137,25 +3137,11 @@ window.onload = function () {
                 wanderTarget = new THREE.Vector3((Math.random() * 2 - 1) * WANDER_BOUND, 0, (Math.random() * 2 - 1) * WANDER_BOUND);
             }
             function buildWanderNpc() {
-                wanderNpc = new THREE.Group();
-                const robe = new THREE.MeshStandardMaterial({ color: 0x3a6b8c, roughness: 0.8 });
-                const skin = new THREE.MeshStandardMaterial({ color: 0xf2c9a0, roughness: 0.7 });
-                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.8, 16), robe);
-                body.position.y = 0.95;
-                wanderNpc.add(body);
-                const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), skin);
-                head.position.y = 1.56;
-                wanderNpc.add(head);
-                for (const x of [-0.11, 0.11]) {
-                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.6, 10), robe);
-                    leg.position.set(x, 0.3, 0);
-                    wanderNpc.add(leg);
-                    wanderLegs.push(leg);
-                }
-                wanderNpc.scale.setScalar(0.9);
+                if (!window.luminaNPC && window.initLumina) window.luminaNPC = window.initLumina(diorama);
+                if (!window.luminaNPC) return;
+                wanderNpc = window.luminaNPC.root;
                 wanderNpc.position.set(-2.5, 0, -3);
-                setShadow(wanderNpc, true, true);
-                diorama.add(wanderNpc);
+                wanderNpc.scale.setScalar(0.68); // sama dengan skala Lunara (playerGroup)
                 pickWanderTarget();
             }
             function updateWanderNpc(delta, elapsed) {
@@ -3176,8 +3162,6 @@ window.onload = function () {
                         wanderNpc.position.z += (dz / d) * step;
                         wanderNpc.rotation.y = Math.atan2(dx, dz);
                         const sw = Math.sin(elapsed * 8) * 0.5;
-                        wanderLegs[0].rotation.x = sw;
-                        wanderLegs[1].rotation.x = -sw;
                     }
                 }
                 wanderNpc.position.y = getGroundHeight(wanderNpc.position.x, wanderNpc.position.z);
@@ -3583,8 +3567,15 @@ window.onload = function () {
             document.body.appendChild(dbgFpsEl);
             let dbgFrames = 0, dbgLast = performance.now();
 
-            function animate() {
+            // Batas 30 FPS: frame yang terlalu cepat dilewati (clock tidak disentuh)
+            const FPS_LIMIT = 30;
+            const FRAME_MIN_MS = 1000 / FPS_LIMIT;
+            let lastFrameMs = 0;
+            function animate(now) {
                 requestAnimationFrame(animate);
+                if (now - lastFrameMs < FRAME_MIN_MS - 2) return;
+                lastFrameMs = now;
+                if (window.luminaNPC) window.luminaNPC.tick(now);
                 dbgFrames++;
                 const dbgNow = performance.now();
                 if (dbgNow - dbgLast >= 500) {
