@@ -3715,19 +3715,19 @@
             scene.add(underClouds);
             (function buildUnderClouds() {
                 const palette = [0x4a4f94, 0x7a568f, 0xa86c8e];
-                const cloudSphere = new THREE.SphereGeometry(1, 12, 9);
+                const cloudSphere = new THREE.SphereGeometry(1, 7, 5);
                 [[-16, -7, -10, 9], [12, -10, -14, 11], [-8, -12, 12, 10],
                  [18, -8, 10, 8], [0, -15, -2, 13], [-22, -11, -2, 8]].forEach(function (c, i) {
                     const g = new THREE.Group();
                     const mat = new THREE.MeshLambertMaterial({
-                        color: palette[i % palette.length], emissive: 0x2a2250,
-                        emissiveIntensity: 0.35, transparent: true, opacity: 0.82
+                        color: palette[i % palette.length], emissive: 0x2a2250, emissiveIntensity: 0.35
                     });
-                    for (let k = 0; k < 9; k++) {
+                    for (let k = 0; k < 6; k++) {
                         const m = new THREE.Mesh(cloudSphere, mat);
-                        const a = k / 9 * Math.PI * 2 + i;
+                        const a = k / 6 * Math.PI * 2 + i;
                         m.position.set(Math.cos(a) * c[3] * 0.45, Math.sin(k * 1.7) * 0.8, Math.sin(a) * c[3] * 0.3);
                         m.scale.setScalar(c[3] * (0.35 + 0.1 * (k % 3)));
+                        m.castShadow = false; m.receiveShadow = false;
                         g.add(m);
                     }
                     g.position.set(c[0], c[1], c[2]);
@@ -3850,7 +3850,7 @@
                     }
                     if (distToPortal < 1.8 && portalState.blend > 0.7 && !portalTravelling) {
                         portalTravelling = true;
-                        window.location.href = 'peta-awan.html';
+                        window.location.href = 'peta-awan.html?from=index';
                     }
                 }
 
