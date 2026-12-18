@@ -676,10 +676,10 @@
             const orbit = {
                 theta: 0.45,
                 phi: 0.92,
-                radius: 17.5,
+                radius: 26,
                 targetTheta: 0.45,
                 targetPhi: 0.92,
-                targetRadius: 17.5,
+                targetRadius: 26,
                 target: new THREE.Vector3(0, 1.2, 0)
             };
 
@@ -720,7 +720,7 @@
 
             renderer.domElement.addEventListener('wheel', (e) => {
                 e.preventDefault();
-                orbit.targetRadius = Math.max(8, Math.min(30, orbit.targetRadius + e.deltaY * 0.012));
+                orbit.targetRadius = Math.max(8, Math.min(40, orbit.targetRadius + e.deltaY * 0.012));
             }, { passive: false });
 
             renderer.domElement.addEventListener('touchstart', (e) => {
@@ -736,7 +736,7 @@
                     const dy = e.touches[0].clientY - e.touches[1].clientY;
                     const dist = Math.hypot(dx, dy);
                     if (lastPinchDist > 0) {
-                        orbit.targetRadius = Math.max(8, Math.min(30, orbit.targetRadius - (dist - lastPinchDist) * 0.04));
+                        orbit.targetRadius = Math.max(8, Math.min(40, orbit.targetRadius - (dist - lastPinchDist) * 0.04));
                     }
                     lastPinchDist = dist;
                 }
@@ -2696,7 +2696,7 @@
             const playerState = {
                 speed: 4.5,
                 walkTime: 0,
-                boundLimit: 26,
+                boundLimit: 60,
                 isAttacking: false,
                 attackTime: 0,
                 attackDuration: 0.72,
@@ -3392,6 +3392,11 @@
             }
 
             function getGroundHeight(x, z) {
+                // Anak tangga turun dari plateau (z 20..26): tinggi tiap anak tangga 2.5, 2, 1.5, 1, 0.5
+                if (Math.abs(x) < 3.75 && z > 20 && z < 26) {
+                    const i = Math.floor((z - 20) / 1.1);
+                    if (i >= 0 && i < 5) return 3 - 0.5 * (i + 1) + 0.05;
+                }
                 return z <= 20 ? 3.05 : 0.05;
             }
 
@@ -3494,7 +3499,6 @@
               const cloudMat = new THREE.MeshLambertMaterial({ color: 0xdadfff, emissive: 0x5c68a3, emissiveIntensity: 0.35, transparent: true, opacity: 0.92 });
               const bushMat = new THREE.MeshLambertMaterial({ map: createBushTexture(), alphaTest: 0.35, side: THREE.DoubleSide });
 
-              const hitTargets = [];
               const boxG = new THREE.BoxGeometry(1, 1, 1);
               const top = new THREE.Group(); top.position.y = 3; scene.add(top);
               const low = new THREE.Group(); scene.add(low);
@@ -3546,7 +3550,7 @@
               const dode = new THREE.DodecahedronGeometry(1, 0);
               for (let i = 0; i < 46; i++) {
                 const [x, z] = edge(i / 46 * TAU + R(-0.04, 0.04), 0.97);
-                const m = put(scene, dode, rock, x, R(-12, 1.5), z);
+                const m = put(scene, dode, rock, x, R(-12, 1.5), z, 0, true);
                 m.scale.set(R(3, 6), R(3, 7), R(3, 6));
                 m.rotation.set(R(0, 3), R(0, 3), 0);
               }
@@ -3614,9 +3618,6 @@
               const portalLight = new THREE.PointLight('#ff385c', 2.2, 22);
               portalLight.position.set(0, 4.8, -6.5); top.add(portalLight);
 
-              const fall = put(top, new THREE.PlaneGeometry(1.8, 3.4), new THREE.MeshBasicMaterial({ color: '#9ee0ff', transparent: true, opacity: 0.65, side: THREE.DoubleSide }), -0.6, 1.8, -7.2);
-              const foam = put(top, new THREE.SphereGeometry(1, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.78 }), -0.6, 0.3, -6.2);
-              foam.scale.set(1.6, 0.5, 1.2);
 
               /* ---------- Menara & Tebing Reruntuhan ---------- */
               block(top, -22, 0, -33, 6.5, 16, 13, 0.02);
@@ -3650,8 +3651,8 @@
                 put(low, boxG, paving, 0, h/2, 20.55 + 1.1*i).scale.set(7.5, h, 1.1);
               }
               for (const sx of [-1, 1]) {
-                put(low, boxG, stone, sx*4.6, 2, 20.8).scale.set(1.3, 4, 1.3);
-                put(low, boxG, stone, sx*4.6, 0.8, 25.4).scale.set(1.3, 1.6, 1.3);
+                put(low, boxG, stone, sx*4.6, 2, 20.8, 0, true).scale.set(1.3, 4, 1.3);
+                put(low, boxG, stone, sx*4.6, 0.8, 25.4, 0, true).scale.set(1.3, 1.6, 1.3);
               }
 
               /* ---------- Semak Rumput Lebat Cross-Plane ---------- */
@@ -3662,7 +3663,7 @@
                   const p = new THREE.Mesh(bushPlaneG, bushMat);
                   p.scale.set(s * 1.4, s * 1.15, 1);
                   p.rotation.y = (i / 3) * Math.PI;
-                  p.castShadow = true; grp.add(p);
+                  p.castShadow = false; grp.add(p);
                 }
                 g.add(grp);
               }
@@ -3727,6 +3728,11 @@
               }
 
 
+                // Terrain statis: bekukan matriks supaya tidak dihitung ulang tiap frame
+                [top, low].forEach(function (g) {
+                    g.updateMatrixWorld(true);
+                    g.traverse(function (o) { o.updateMatrix(); o.matrixAutoUpdate = false; });
+                });
             }
 
             
@@ -4058,6 +4064,34 @@
                 });
             })();
 
+            // ===== Tabrakan aset & batas bentuk pulau =====
+            let awanBoxes = null;
+            function awanInsideIsland(x, z) {
+                return (x / 28.5) * (x / 28.5) + (z / 40.5) * (z / 40.5) <= 1;
+            }
+            function awanHitsObstacle(x, z) {
+                if (!awanBoxes) awanBoxes = hitTargets.map(function (m) { return new THREE.Box3().setFromObject(m); });
+                const feet = getGroundHeight(x, z);
+                for (let i = 0; i < awanBoxes.length; i++) {
+                    const b = awanBoxes[i];
+                    if (b.max.y < feet + 0.5) continue;
+                    if (b.min.y > feet + 1.6) continue; // lengkung di atas kepala tidak menghalangi
+                    if (x > b.min.x - 0.55 && x < b.max.x + 0.55 && z > b.min.z - 0.55 && z < b.max.z + 0.55) return true;
+                }
+                return false;
+            }
+            function awanBlocked(x, z) {
+                return !awanInsideIsland(x, z) || awanHitsObstacle(x, z);
+            }
+            // Geser sepanjang dinding: coba X saja, lalu Z saja, kalau tetap buntu kembali ke posisi awal
+            function awanResolve(px, pz) {
+                const x = playerGroup.position.x, z = playerGroup.position.z;
+                if (!awanBlocked(x, z)) return;
+                if (!awanBlocked(x, pz)) { playerGroup.position.z = pz; return; }
+                if (!awanBlocked(px, z)) { playerGroup.position.x = px; return; }
+                playerGroup.position.x = px; playerGroup.position.z = pz;
+            }
+
             function animate() {
                 requestAnimationFrame(animate);
                 const delta = Math.min(clock.getDelta(), 0.05);
@@ -4070,9 +4104,9 @@
 
                 // Kamera mengikuti pemain secara halus dalam perspektif isometrik
                 if (playerGroup) {
-                    orbit.target.x += (playerGroup.position.x * 0.45 - orbit.target.x) * 0.06;
+                    orbit.target.x += (playerGroup.position.x - orbit.target.x) * 0.12;
                     orbit.target.y += (Math.max(1.0, playerGroup.position.y + 0.6) - orbit.target.y) * 0.06;
-                    orbit.target.z += (playerGroup.position.z * 0.45 - orbit.target.z) * 0.06;
+                    orbit.target.z += (playerGroup.position.z - orbit.target.z) * 0.12;
                 }
                 orbit.theta += (orbit.targetTheta - orbit.theta) * 0.08;
                 orbit.phi += (orbit.targetPhi - orbit.phi) * 0.08;
@@ -4166,7 +4200,7 @@
                         playerGroup.position.x - portalWorldCenter.x,
                         playerGroup.position.z - portalWorldCenter.z
                     );
-                    if (distToPortal < 2.2 && !portalTravelling) {
+                    if (distToPortal < 3.2 && !portalTravelling) {
                         portalTravelling = true;
                         window.location.href = 'index.html?from=awan';
                     }
@@ -4266,8 +4300,10 @@
                 if (playerState.isDodging && playerGroup) {
                     playerState.dodgeTime += delta;
                     const dashSpeed = 12.5;
+                    const prevX = playerGroup.position.x, prevZ = playerGroup.position.z;
                     playerGroup.position.x = Math.max(-playerState.boundLimit, Math.min(playerState.boundLimit, playerGroup.position.x + playerState.dodgeDir.x * dashSpeed * delta));
                     playerGroup.position.z = Math.max(-playerState.boundLimit, Math.min(playerState.boundLimit, playerGroup.position.z + playerState.dodgeDir.z * dashSpeed * delta));
+                    if (!playerState.isFlying) awanResolve(prevX, prevZ);
                     if (playerState.dodgeTime >= playerState.dodgeDuration) {
                         playerState.isDodging = false;
                     }
@@ -4300,8 +4336,10 @@
                     const moveDir = scratchMove.set(0, 0, 0).addScaledVector(forward, -normY).addScaledVector(right, normX).normalize();
 
                     const currentSpeed = playerState.speed * (1 + fb * 0.25);
+                    const prevX = playerGroup.position.x, prevZ = playerGroup.position.z;
                     playerGroup.position.x = Math.max(-playerState.boundLimit, Math.min(playerState.boundLimit, playerGroup.position.x + moveDir.x * currentSpeed * delta));
                     playerGroup.position.z = Math.max(-playerState.boundLimit, Math.min(playerState.boundLimit, playerGroup.position.z + moveDir.z * currentSpeed * delta));
+                    if (!playerState.isFlying) awanResolve(prevX, prevZ);
                     playerGroup.rotation.y = Math.atan2(moveDir.x, moveDir.z);
 
                     if (fb < 0.35) {
