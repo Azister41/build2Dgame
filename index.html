@@ -3816,8 +3816,23 @@
                 });
             })();
 
+            // Penghitung FPS (indikator performa)
+            const dbgFpsEl = document.createElement('div');
+            dbgFpsEl.style.cssText = 'position:fixed;bottom:8px;left:50%;transform:translateX(-50%);z-index:60;font:600 11px monospace;color:#9ef59e;background:rgba(0,0,0,0.55);padding:2px 8px;border-radius:6px;pointer-events:none';
+            dbgFpsEl.textContent = 'FPS --';
+            document.body.appendChild(dbgFpsEl);
+            let dbgFrames = 0, dbgLast = performance.now();
+
             function animate() {
                 requestAnimationFrame(animate);
+                dbgFrames++;
+                const dbgNow = performance.now();
+                if (dbgNow - dbgLast >= 500) {
+                    const fps = Math.round(dbgFrames * 1000 / (dbgNow - dbgLast));
+                    dbgFpsEl.textContent = 'FPS ' + fps;
+                    dbgFpsEl.style.color = fps >= 50 ? '#9ef59e' : (fps >= 30 ? '#ffd84d' : '#ff6b85');
+                    dbgFrames = 0; dbgLast = dbgNow;
+                }
                 const delta = Math.min(clock.getDelta(), 0.05);
                 const elapsed = clock.getElapsedTime();
                 underClouds.children.forEach(function (c) {
@@ -4150,15 +4165,14 @@
                     }
                 }
 
-                // Sprite terbang menggantikan sprite idle/jalan saat mode terbang aktif (dodge tetap prioritas)
-                if (flySprite && idleSprite && walkSprite) {
+                // Mode terbang: tampilkan model 3D Lunara lengkap dengan sayap (Three.js), sprite disembunyikan
+                if (playerBodyGroup && flySprite && idleSprite && walkSprite) {
                     const flying = playerState.isFlying && !playerState.isDodging;
-                    flySprite.visible = flying;
+                    playerBodyGroup.visible = flying;
+                    flySprite.visible = false;
                     if (flying) {
                         idleSprite.visible = false;
                         walkSprite.visible = false;
-                        const f = Math.floor(elapsed * 10) % 8;
-                        flySprite.material.map.offset.set((f % 4) / 4, 1 - (Math.floor(f / 4) + 1) / 2);
                     }
                 }
 
