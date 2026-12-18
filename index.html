@@ -4165,15 +4165,13 @@
                     }
                 }
 
-                // Mode terbang: tampilkan model 3D Lunara lengkap dengan sayap (Three.js), sprite disembunyikan
-                if (playerBodyGroup && flySprite && idleSprite && walkSprite) {
-                    const flying = playerState.isFlying && !playerState.isDodging;
-                    playerBodyGroup.visible = flying;
-                    flySprite.visible = false;
-                    if (flying) {
-                        idleSprite.visible = false;
-                        walkSprite.visible = false;
-                    }
+                // Karakter kembali pakai model 3D Three.js (diam, jalan, terbang); sprite dodge hanya saat dash
+                if (playerBodyGroup && idleSprite && walkSprite) {
+                    idleSprite.visible = false;
+                    walkSprite.visible = false;
+                    if (flySprite) flySprite.visible = false;
+                    playerBodyGroup.visible = !playerState.isDodging;
+                    if (dodgeSprite) dodgeSprite.visible = playerState.isDodging;
                 }
 
                 // Ketinggian pemain (mengikuti tangga altar + offset terbang)
