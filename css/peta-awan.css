@@ -1,0 +1,340 @@
+* {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+            background-color: #060a16;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+            cursor: grab;
+        }
+        canvas:active {
+            cursor: grabbing;
+        }
+
+        /* Layar Loading */
+        #loader {
+            transition: opacity 0.45s ease, visibility 0.45s ease;
+        }
+
+        /* Analog Joystick Virtual (Tanpa Label) */
+        #joystick-zone {
+            touch-action: none;
+            background: rgba(15, 23, 42, 0.55);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 2px solid rgba(148, 163, 184, 0.38);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48), inset 0 1px 6px rgba(255, 255, 255, 0.08);
+        }
+        #joystick-knob {
+            background: radial-gradient(circle at 35% 30%, #f87171, #dc2626 58%, #991b1b);
+            box-shadow: 0 4px 14px rgba(220, 38, 38, 0.55), inset 0 2px 5px rgba(255, 255, 255, 0.4);
+            transition: transform 0.04s ease-out;
+        }
+
+        /* Tombol Attack (Kanan Bawah) */
+        #btn-attack {
+            touch-action: none;
+            background: radial-gradient(circle at 35% 30%, rgba(239, 68, 68, 0.92), rgba(153, 27, 27, 0.95) 68%, rgba(69, 10, 10, 0.98));
+            border: 2px solid rgba(252, 165, 165, 0.65);
+            box-shadow: 0 8px 26px rgba(220, 38, 38, 0.48), inset 0 2px 8px rgba(255, 255, 255, 0.3);
+            transition: transform 0.12s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+        }
+        #btn-attack:active, #btn-attack.attack-pressing {
+            transform: scale(0.9);
+            box-shadow: 0 0 28px rgba(248, 113, 113, 0.85), inset 0 2px 10px rgba(255, 255, 255, 0.5);
+        }
+        #btn-attack.attack-cooldown {
+            opacity: 0.65;
+            box-shadow: 0 4px 14px rgba(153, 27, 27, 0.35);
+        }
+
+        /* Tombol Fly / Terbang (di sebelah kiri Attack) */
+        #btn-dodge {
+            background: radial-gradient(circle at 35% 30%, #8c7bff, #3c2a7a);
+            border: 2px solid rgba(255,255,255,0.35);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+        }
+        #btn-dodge:active { transform: scale(0.94); }
+        #btn-fly {
+            touch-action: none;
+            background: radial-gradient(circle at 35% 30%, rgba(190, 18, 60, 0.85), rgba(136, 19, 55, 0.9) 68%, rgba(56, 10, 26, 0.95));
+            border: 2px solid rgba(253, 164, 175, 0.55);
+            box-shadow: 0 6px 20px rgba(190, 18, 60, 0.42), inset 0 2px 6px rgba(255, 255, 255, 0.25);
+            transition: transform 0.15s ease, box-shadow 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+        }
+        #btn-fly:active {
+            transform: scale(0.9);
+        }
+        #btn-fly.fly-active {
+            background: radial-gradient(circle at 35% 30%, rgba(255, 59, 92, 0.98), rgba(220, 38, 38, 0.96) 65%, rgba(127, 29, 29, 0.98));
+            border-color: rgba(255, 228, 230, 0.95);
+            box-shadow: 0 0 26px rgba(255, 59, 92, 0.88), inset 0 2px 10px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Tombol Settings & Popup Grafis (Kanan Atas) */
+        #btn-settings {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+            transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+        #btn-settings:hover {
+            background: rgba(30, 41, 59, 0.78);
+            border-color: rgba(251, 113, 133, 0.55);
+        }
+        #btn-settings:active {
+            transform: scale(0.92) rotate(25deg);
+        }
+        #settings-popup {
+            background: rgba(10, 15, 30, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(148, 163, 184, 0.32);
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+            transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+        }
+        #settings-popup.hidden-popup {
+            opacity: 0;
+            transform: translateY(-8px) scale(0.95);
+            visibility: hidden;
+            pointer-events: none;
+        }
+        .gfx-btn {
+            transition: all 0.18s ease;
+        }
+        .gfx-btn.active-gfx {
+            background: linear-gradient(135deg, #e11d48, #b91c1c);
+            color: #fff;
+            border-color: rgba(254, 202, 202, 0.8);
+            box-shadow: 0 0 14px rgba(225, 29, 72, 0.45);
+        }
+
+        /* Ikon Bubble Percakapan di Atas NPC */
+        #speech-bubble-btn {
+            position: fixed;
+            z-index: 25;
+            transform: translate(-50%, -100%);
+            transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45));
+            cursor: pointer;
+            pointer-events: auto;
+        }
+        #speech-bubble-btn.hidden-bubble {
+            opacity: 0;
+            transform: translate(-50%, -80%) scale(0.6);
+            pointer-events: none;
+        }
+        #speech-bubble-btn:hover .bubble-svg {
+            transform: scale(1.08);
+        }
+        #speech-bubble-btn:active .bubble-svg {
+            transform: scale(0.95);
+        }
+        .bubble-svg {
+            transition: transform 0.15s ease;
+        }
+        @keyframes dotPulse {
+            0%, 80%, 100% { transform: scale(0.8); opacity: 0.6; }
+            40% { transform: scale(1.15); opacity: 1; }
+        }
+        .dot-1 { animation: dotPulse 1.3s infinite ease-in-out 0s; transform-origin: 18px 20px; }
+        .dot-2 { animation: dotPulse 1.3s infinite ease-in-out 0.2s; transform-origin: 28px 20px; }
+        .dot-3 { animation: dotPulse 1.3s infinite ease-in-out 0.4s; transform-origin: 38px 20px; }
+
+        /* Panel Dialog NPC */
+        #npc-dialog {
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(251, 113, 133, 0.45);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+            transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+        }
+        #npc-dialog.hidden-dialog {
+            opacity: 0;
+            transform: translate(-50%, 18px) scale(0.95);
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        /* ==========================================
+           HUD PIXEL-ART RPG "LUNARA" (Kiri Atas)
+           ========================================== */
+        #lunara-hud {
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            z-index: 28;
+            display: flex;
+            align-items: center;
+            pointer-events: none;
+            transform-origin: top left;
+            image-rendering: pixelated;
+        }
+        @media (max-width: 640px) {
+            #lunara-hud {
+                transform: scale(0.76);
+                top: 10px;
+                left: 10px;
+            }
+        }
+        /* Koordinat posisi pemain (di bawah HUD, kiri) */
+        #hud-coords {
+            position: absolute;
+            top: 100%;
+            left: 4px;
+            margin-top: 6px;
+            font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            letter-spacing: 0.04em;
+            color: rgba(226, 232, 240, 0.85);
+            text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        /* Frame Berlian Kiri (4 Slot Ikon) */
+        .hud-diamond-frame {
+            position: relative;
+            width: 78px;
+            height: 78px;
+            flex-shrink: 0;
+            z-index: 3;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.72));
+        }
+        .hud-diamond-outer {
+            position: absolute;
+            inset: 10px;
+            background: #1b0e24;
+            border: 3px solid #3c1f48;
+            box-shadow: inset 0 0 0 2px #0f0715, 0 0 0 2px #0e0613;
+            transform: rotate(45deg);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 3px;
+            padding: 4px;
+        }
+        .hud-slot {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #271333;
+            border: 2px solid #e6a87c;
+            box-shadow: inset 0 0 0 1px #14091b;
+        }
+        .hud-slot-sword  { border-color: #f3b584; background: #3b1c2d; }
+        .hud-slot-scroll { border-color: #d96ba0; background: #2c1433; }
+        .hud-slot-speech { border-color: #79d2d8; background: #142a36; }
+        .hud-slot-potion { border-color: #7ed98b; background: #132c24; }
+        .hud-slot svg {
+            transform: rotate(-45deg);
+            width: 15px;
+            height: 15px;
+            shape-rendering: crispEdges;
+        }
+
+        /* Kolom Kanan HUD (Nama + Bar Status Miring) */
+        .hud-bars-col {
+            margin-left: -16px;
+            padding-left: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            z-index: 2;
+        }
+        .hud-header-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 4px;
+            margin-left: 4px;
+            margin-bottom: 1px;
+        }
+        .hud-skull-tab {
+            background: #1b0e24;
+            border: 2px solid #f0d7b9;
+            border-bottom: none;
+            padding: 2px 7px 2px 11px;
+            transform: skewX(-22deg);
+            box-shadow: 0 -2px 0 #12081a, 2px 2px 6px rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .hud-skull-tab svg {
+            transform: skewX(22deg);
+            width: 14px;
+            height: 14px;
+            shape-rendering: crispEdges;
+        }
+        .hud-name-banner {
+            background: #1b0e24;
+            border: 2px solid #3c1f48;
+            box-shadow: 0 2px 0 #0e0613, 0 4px 10px rgba(0, 0, 0, 0.55);
+            padding: 1px 14px;
+            transform: skewX(-18deg);
+        }
+        .hud-name-text {
+            display: block;
+            transform: skewX(18deg);
+            font-family: ui-monospace, 'Courier New', monospace;
+            font-weight: 900;
+            font-size: 13px;
+            letter-spacing: 0.14em;
+            color: #fff5e6;
+            text-shadow: 2px 2px 0 #0e0613;
+            line-height: 1.25;
+        }
+
+        /* Bar Status Miring (HP, MP, Stamina) */
+        .hud-bar-track {
+            position: relative;
+            height: 12px;
+            background: #1b0e24;
+            border: 2px solid #0e0613;
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+            transform: skewX(-22deg);
+            overflow: hidden;
+        }
+        .hud-bar-hp      { width: 176px; border-top-color: #f6e2c8; }
+        .hud-bar-mp      { width: 158px; margin-left: -2px; }
+        .hud-bar-stamina {
+            width: 146px;
+            margin-left: -4px;
+            pointer-events: auto;
+            cursor: pointer;
+        }
+        .hud-bar-fill {
+            height: 100%;
+            width: 100%;
+            transition: width 0.08s linear;
+            position: relative;
+        }
+        .hud-bar-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: rgba(255, 255, 255, 0.35);
+        }
+        #hud-hp-fill {
+            background: linear-gradient(180deg, #ef4444 0%, #c8233c 70%, #8f162b 100%);
+        }
+        #hud-mp-fill {
+            background: linear-gradient(180deg, #d946a8 0%, #a82b86 70%, #731a5e 100%);
+        }
+        #hud-stamina-fill {
+            background: linear-gradient(180deg, #fde047 0%, #facc15 65%, #ca8a04 100%);
+        }
