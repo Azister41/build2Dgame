@@ -3766,7 +3766,62 @@
                 });
             })();
 
+            // NPC 1 keliling (map 2) — jalan acak, berhenti sebentar, lalu jalan lagi
+            let wanderNpc = null, wanderTarget = null, wanderWait = 0;
+            const wanderLegs = [];
+            const WANDER_BOUND = 4.5;
+            function pickWanderTarget() {
+                wanderTarget = new THREE.Vector3((Math.random() * 2 - 1) * WANDER_BOUND, 0, (Math.random() * 2 - 1) * WANDER_BOUND);
+            }
+            function buildWanderNpc() {
+                wanderNpc = new THREE.Group();
+                const robe = new THREE.MeshStandardMaterial({ color: 0x3a6b8c, roughness: 0.8 });
+                const skin = new THREE.MeshStandardMaterial({ color: 0xf2c9a0, roughness: 0.7 });
+                const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 0.8, 16), robe);
+                body.position.y = 0.95;
+                wanderNpc.add(body);
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), skin);
+                head.position.y = 1.56;
+                wanderNpc.add(head);
+                for (const x of [-0.11, 0.11]) {
+                    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.6, 10), robe);
+                    leg.position.set(x, 0.3, 0);
+                    wanderNpc.add(leg);
+                    wanderLegs.push(leg);
+                }
+                wanderNpc.scale.setScalar(0.9);
+                wanderNpc.position.set(-2.5, 0, -3);
+                setShadow(wanderNpc, true, true);
+                diorama.add(wanderNpc);
+                pickWanderTarget();
+            }
+            function updateWanderNpc(delta, elapsed) {
+                if (!wanderNpc) return;
+                if (wanderWait > 0) {
+                    wanderWait -= delta;
+                    wanderLegs.forEach((l) => { l.rotation.x = 0; });
+                } else {
+                    const dx = wanderTarget.x - wanderNpc.position.x;
+                    const dz = wanderTarget.z - wanderNpc.position.z;
+                    const d = Math.hypot(dx, dz);
+                    if (d < 0.1) {
+                        wanderWait = 1.5 + Math.random() * 2.5;
+                        pickWanderTarget();
+                    } else {
+                        const step = Math.min(d, 0.9 * delta);
+                        wanderNpc.position.x += (dx / d) * step;
+                        wanderNpc.position.z += (dz / d) * step;
+                        wanderNpc.rotation.y = Math.atan2(dx, dz);
+                        const sw = Math.sin(elapsed * 8) * 0.5;
+                        wanderLegs[0].rotation.x = sw;
+                        wanderLegs[1].rotation.x = -sw;
+                    }
+                }
+                wanderNpc.position.y = getGroundHeight(wanderNpc.position.x, wanderNpc.position.z);
+            }
+
             buildPlayer();
+            buildWanderNpc();
 
             // Sprite dodge (3 frame dari sheet karakter)
             let dodgeSprite = null;
@@ -4682,6 +4737,8 @@
                         btnAttack.classList.remove('attack-cooldown');
                     }
                 }
+
+                updateWanderNpc(delta, elapsed);
 
                 // Deteksi jarak ke NPC & proyeksi bubble percakapan (...)
                 if (playerGroup && npcGroup) {
