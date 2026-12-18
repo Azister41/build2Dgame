@@ -378,6 +378,11 @@
     <!-- Banner Error Merah jika terjadi kendala -->
     <div id="error-banner" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[100] w-[92vw] max-w-lg bg-rose-600 border border-rose-300/60 text-white px-5 py-3.5 rounded-2xl shadow-xl text-xs sm:text-sm font-medium text-center"></div>
 
+    <!-- Notifikasi Toast Portal Tersegel -->
+    <div id="portal-toast" class="fixed top-20 sm:top-6 left-1/2 -translate-x-1/2 z-[40] w-[86vw] max-w-sm px-4 py-2.5 rounded-2xl bg-slate-900/90 border border-cyan-400/50 text-cyan-100 text-xs sm:text-sm font-medium text-center shadow-[0_8px_28px_rgba(34,211,238,0.28)] backdrop-blur-md transition-all duration-300 opacity-0 -translate-y-3 pointer-events-none">
+        ✦ Portal menuju pulau berikutnya masih tersegel — area belum tersedia.
+    </div>
+
     <!-- Layar Loading -->
     <div id="loader" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#070b18] text-slate-200">
         <div class="w-11 h-11 border-4 border-amber-400 border-t-transparent rounded-full animate-spin mb-4"></div>
@@ -618,43 +623,40 @@
 
         function initDiorama() {
             // ==========================================
-            // 1. SCENE, KAMERA, RENDERER (Mode Malam)
+            // 1. INISIALISASI SCENE, KAMERA & RENDERER
             // ==========================================
             const container = document.getElementById('canvas-container');
             const scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x060918);
+            scene.fog = new THREE.FogExp2(0x090d22, 0.018);
 
-            scene.background = new THREE.Color(0x070b18);
-            scene.fog = new THREE.FogExp2(0x0a1126, 0.011);
-
-            const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 250);
+            const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 200);
 
             const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-            renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            renderer.toneMappingExposure = 1.05;
-            if (renderer.outputEncoding !== undefined) {
+            if (THREE.ACESFilmicToneMapping !== undefined) {
+                renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                renderer.toneMappingExposure = 1.05;
+            }
+            if (THREE.sRGBEncoding !== undefined) {
                 renderer.outputEncoding = THREE.sRGBEncoding;
             }
             container.appendChild(renderer.domElement);
 
             // ==========================================
-            // 2. BUILT-IN ORBIT CAMERA (Follow Player)
+            // 2. KONTROL KAMERA ORBIT (MOUSE & TOUCH)
             // ==========================================
             const orbit = {
-                target: new THREE.Vector3(0, 1.0, 0),
-                theta: Math.PI / 4,
-                phi: 0.96,
-                radius: 30,
-                targetTheta: Math.PI / 4,
-                targetPhi: 0.96,
-                targetRadius: 30,
-                minRadius: 8,
-                maxRadius: 54,
-                minPhi: 0.25,
-                maxPhi: Math.PI / 2 - 0.05
+                theta: 0.45,
+                phi: 0.92,
+                radius: 17.5,
+                targetTheta: 0.45,
+                targetPhi: 0.92,
+                targetRadius: 17.5,
+                target: new THREE.Vector3(0, 1.2, 0)
             };
 
             function updateCameraFromOrbit() {
@@ -671,162 +673,307 @@
             let isOrbitDragging = false;
             let lastPointerX = 0;
             let lastPointerY = 0;
-            let activePinchDist = null;
-            const activePointers = new Map();
+            let lastPinchDist = 0;
 
             renderer.domElement.addEventListener('pointerdown', (e) => {
-                activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-                if (activePointers.size === 1) {
+                if (e.button === 0 || e.pointerType === 'touch') {
                     isOrbitDragging = true;
                     lastPointerX = e.clientX;
                     lastPointerY = e.clientY;
-                } else if (activePointers.size === 2) {
-                    const pts = Array.from(activePointers.values());
-                    activePinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-                    isOrbitDragging = false;
                 }
             });
-
             window.addEventListener('pointermove', (e) => {
-                if (!activePointers.has(e.pointerId)) return;
-                activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-
-                if (activePointers.size === 2) {
-                    const pts = Array.from(activePointers.values());
-                    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
-                    if (activePinchDist !== null) {
-                        const diff = activePinchDist - dist;
-                        orbit.targetRadius = Math.max(orbit.minRadius, Math.min(orbit.maxRadius, orbit.targetRadius + diff * 0.08));
-                    }
-                    activePinchDist = dist;
-                    return;
-                }
-
-                if (isOrbitDragging) {
-                    const dx = e.clientX - lastPointerX;
-                    const dy = e.clientY - lastPointerY;
-                    lastPointerX = e.clientX;
-                    lastPointerY = e.clientY;
-                    orbit.targetTheta -= dx * 0.007;
-                    orbit.targetPhi = Math.max(orbit.minPhi, Math.min(orbit.maxPhi, orbit.targetPhi - dy * 0.007));
-                }
+                if (!isOrbitDragging) return;
+                const dx = e.clientX - lastPointerX;
+                const dy = e.clientY - lastPointerY;
+                lastPointerX = e.clientX;
+                lastPointerY = e.clientY;
+                orbit.targetTheta -= dx * 0.0065;
+                orbit.targetPhi = Math.max(0.38, Math.min(1.38, orbit.targetPhi - dy * 0.0065));
             });
-
-            function endPointer(e) {
-                activePointers.delete(e.pointerId);
-                if (activePointers.size < 2) activePinchDist = null;
-                if (activePointers.size === 0) isOrbitDragging = false;
-            }
-            window.addEventListener('pointerup', endPointer);
-            window.addEventListener('pointercancel', endPointer);
+            window.addEventListener('pointerup', () => { isOrbitDragging = false; });
+            window.addEventListener('pointercancel', () => { isOrbitDragging = false; });
 
             renderer.domElement.addEventListener('wheel', (e) => {
                 e.preventDefault();
-                orbit.targetRadius = Math.max(orbit.minRadius, Math.min(orbit.maxRadius, orbit.targetRadius + e.deltaY * 0.025));
+                orbit.targetRadius = Math.max(8, Math.min(30, orbit.targetRadius + e.deltaY * 0.012));
             }, { passive: false });
 
+            renderer.domElement.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    lastPinchDist = Math.hypot(dx, dy);
+                }
+            }, { passive: true });
+            renderer.domElement.addEventListener('touchmove', (e) => {
+                if (e.touches.length === 2) {
+                    const dx = e.touches[0].clientX - e.touches[1].clientX;
+                    const dy = e.touches[0].clientY - e.touches[1].clientY;
+                    const dist = Math.hypot(dx, dy);
+                    if (lastPinchDist > 0) {
+                        orbit.targetRadius = Math.max(8, Math.min(30, orbit.targetRadius - (dist - lastPinchDist) * 0.04));
+                    }
+                    lastPinchDist = dist;
+                }
+            }, { passive: true });
+
             // ==========================================
-            // 3. SKYBOX MALAM (Awan Samar & Bintang)
+            // 3. SKYBOX 360° NEBULA KOSMIK & BULAN (512x256 Ringan)
             // ==========================================
-            function createNightSkyTexture() {
+            function createCosmicMoonSkyboxTexture() {
+                const W = 512;
+                const H = 256;
                 const canvas = document.createElement('canvas');
-                canvas.width = 1024;
-                canvas.height = 512;
+                canvas.width = W;
+                canvas.height = H;
                 const ctx = canvas.getContext('2d');
 
-                const skyGrad = ctx.createLinearGradient(0, 0, 0, 512);
-                skyGrad.addColorStop(0.0, '#040712');
-                skyGrad.addColorStop(0.35, '#091128');
-                skyGrad.addColorStop(0.62, '#131d3d');
-                skyGrad.addColorStop(0.82, '#1a2548');
-                skyGrad.addColorStop(1.0, '#080d1e');
+                // Seed deterministik agar tampilan langit konsisten & halus
+                let seed = 90210;
+                function rand() {
+                    seed = (seed * 16807) % 2147483647;
+                    return (seed - 1) / 2147483646;
+                }
+
+                // Helper menggambar horizontal wrap-around agar sambungan 360° mulus
+                function drawWrapX(x, fn) {
+                    fn(x);
+                    fn(x - W);
+                    fn(x + W);
+                }
+
+                // 1. Dasar langit midnight indigo/navy (#07091f -> #121238)
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, H);
+                skyGrad.addColorStop(0.0, '#07091f');
+                skyGrad.addColorStop(0.35, '#0b0e29');
+                skyGrad.addColorStop(0.68, '#121238');
+                skyGrad.addColorStop(0.88, '#1a1b47');
+                skyGrad.addColorStop(1.0, '#0e102e');
                 ctx.fillStyle = skyGrad;
-                ctx.fillRect(0, 0, 1024, 512);
+                ctx.fillRect(0, 0, W, H);
 
-                // Nebula samar
-                for (let i = 0; i < 8; i++) {
-                    const nx = Math.random() * 1024;
-                    const ny = 60 + Math.random() * 260;
-                    const nr = 120 + Math.random() * 180;
-                    const nGrad = ctx.createRadialGradient(nx, ny, 10, nx, ny, nr);
-                    nGrad.addColorStop(0, i % 2 === 0 ? 'rgba(67, 86, 168, 0.16)' : 'rgba(92, 66, 148, 0.14)');
-                    nGrad.addColorStop(1, 'rgba(10, 16, 38, 0)');
-                    ctx.fillStyle = nGrad;
-                    ctx.beginPath();
-                    ctx.arc(nx, ny, nr, 0, Math.PI * 2);
-                    ctx.fill();
-                }
+                // 2. Pusaran Nebula Kosmik diagonal (violet #6d47a8, rose/magenta #b45a8f, teal/cyan #3ea2a8)
+                const nebulaBands = [
+                    { x: 140, y: 128, rx: 110, ry: 34, rot: 0.28, col: '109, 71, 168', a: 0.38 },
+                    { x: 245, y: 112, rx: 130, ry: 38, rot: -0.22, col: '180, 90, 143', a: 0.34 },
+                    { x: 340, y: 136, rx: 115, ry: 32, rot: 0.24, col: '62, 162, 168', a: 0.28 },
+                    { x: 65,  y: 142, rx: 95,  ry: 28, rot: -0.18, col: '180, 90, 143', a: 0.26 },
+                    { x: 425, y: 118, rx: 105, ry: 34, rot: 0.16, col: '109, 71, 168', a: 0.32 }
+                ];
+                nebulaBands.forEach(function (n) {
+                    drawWrapX(n.x, function (wx) {
+                        ctx.save();
+                        ctx.translate(wx, n.y);
+                        ctx.rotate(n.rot);
+                        ctx.scale(1, n.ry / n.rx);
+                        const g = ctx.createRadialGradient(0, 0, 6, 0, 0, n.rx);
+                        g.addColorStop(0.0, 'rgba(' + n.col + ', ' + n.a + ')');
+                        g.addColorStop(0.55, 'rgba(' + n.col + ', ' + (n.a * 0.45).toFixed(2) + ')');
+                        g.addColorStop(1.0, 'rgba(12, 14, 41, 0)');
+                        ctx.fillStyle = g;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, n.rx, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    });
+                });
 
-                // Awan malam samar-samar
-                for (let i = 0; i < 28; i++) {
-                    const cx = Math.random() * 1024;
-                    const cy = 120 + Math.random() * 240;
-                    const rx = 70 + Math.random() * 140;
-                    const ry = 18 + Math.random() * 34;
-
-                    ctx.save();
-                    ctx.translate(cx, cy);
-                    ctx.scale(1, ry / rx);
-                    const cGrad = ctx.createRadialGradient(0, 0, 6, 0, 0, rx);
-                    cGrad.addColorStop(0, 'rgba(130, 152, 210, 0.14)');
-                    cGrad.addColorStop(0.55, 'rgba(92, 114, 172, 0.07)');
-                    cGrad.addColorStop(1, 'rgba(20, 30, 62, 0)');
-                    ctx.fillStyle = cGrad;
-                    ctx.beginPath();
-                    ctx.arc(0, 0, rx, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.restore();
-                }
-
-                // Bintang-bintang halus
-                for (let i = 0; i < 420; i++) {
-                    const sx = Math.random() * 1024;
-                    const sy = Math.random() * 390;
-                    const sr = Math.random() * 1.6 + 0.3;
-                    const alpha = 0.25 + Math.random() * 0.75;
-                    ctx.fillStyle = 'rgba(255, 250, 235, ' + alpha.toFixed(2) + ')';
+                // 3. Bintang-bintang halus berkilau di seluruh langit
+                for (let i = 0; i < 240; i++) {
+                    const sx = rand() * W;
+                    const sy = rand() * (H * 0.78);
+                    const sr = 0.4 + rand() * 1.1;
+                    const alpha = 0.35 + rand() * 0.65;
+                    ctx.fillStyle = i % 7 === 0
+                        ? 'rgba(255, 224, 240, ' + alpha.toFixed(2) + ')'
+                        : (i % 5 === 0 ? 'rgba(180, 232, 255, ' + alpha.toFixed(2) + ')' : 'rgba(255, 252, 245, ' + alpha.toFixed(2) + ')');
                     ctx.beginPath();
                     ctx.arc(sx, sy, sr, 0, Math.PI * 2);
                     ctx.fill();
+                }
+
+                // 4. Bulan Purnama Bercahaya (atas-kanan) dengan halo lavender-pink & kawah halus
+                const moonX = 330;
+                const moonY = 58;
+                const moonR = 26;
+
+                // Halo luar lembut
+                const haloGrad = ctx.createRadialGradient(moonX, moonY, moonR * 0.6, moonX, moonY, moonR * 2.8);
+                haloGrad.addColorStop(0.0, 'rgba(250, 214, 255, 0.55)');
+                haloGrad.addColorStop(0.45, 'rgba(196, 134, 228, 0.22)');
+                haloGrad.addColorStop(1.0, 'rgba(120, 80, 180, 0)');
+                ctx.fillStyle = haloGrad;
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, moonR * 2.8, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Permukaan bulan purnama
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+                ctx.clip();
+
+                const mGrad = ctx.createRadialGradient(moonX - 6, moonY - 6, 4, moonX, moonY, moonR);
+                mGrad.addColorStop(0.0, '#fff7ff');
+                mGrad.addColorStop(0.55, '#f2d4f7');
+                mGrad.addColorStop(1.0, '#cfa0e0');
+                ctx.fillStyle = mGrad;
+                ctx.fillRect(moonX - moonR, moonY - moonR, moonR * 2, moonR * 2);
+
+                // Kawah lembut
+                const craters = [
+                    [-8, -5, 6], [6, -7, 4.5], [9, 6, 7], [-5, 9, 5], [1, 2, 4], [-13, 3, 3.5]
+                ];
+                craters.forEach(function (c) {
+                    ctx.fillStyle = 'rgba(154, 102, 178, 0.28)';
+                    ctx.beginPath();
+                    ctx.arc(moonX + c[0], moonY + c[1], c[2], 0, Math.PI * 2);
+                    ctx.fill();
+                });
+                ctx.restore();
+
+                // 5. Lapisan awan senja lembut di cakrawala bawah (indigo-blue, lavender, dusty pink)
+                for (let i = 0; i < 36; i++) {
+                    const cx = (i / 36) * W + (rand() - 0.5) * 24;
+                    const cy = H - 18 - rand() * 34;
+                    const cr = 22 + rand() * 32;
+                    const pick = i % 3;
+                    const col = pick === 0 ? '72, 78, 148' : (pick === 1 ? '122, 86, 152' : '168, 108, 142');
+                    drawWrapX(cx, function (wx) {
+                        const cGrad = ctx.createRadialGradient(wx, cy, 4, wx, cy, cr);
+                        cGrad.addColorStop(0.0, 'rgba(' + col + ', 0.52)');
+                        cGrad.addColorStop(0.65, 'rgba(' + col + ', 0.24)');
+                        cGrad.addColorStop(1.0, 'rgba(18, 18, 56, 0)');
+                        ctx.fillStyle = cGrad;
+                        ctx.beginPath();
+                        ctx.arc(wx, cy, cr, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
+
+                const tex = new THREE.CanvasTexture(canvas);
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.ClampToEdgeWrapping;
+                if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+                return tex;
+            }
+
+            const skyDome = new THREE.Mesh(
+                new THREE.SphereGeometry(90, 32, 20),
+                new THREE.MeshBasicMaterial({ map: createCosmicMoonSkyboxTexture(), side: THREE.BackSide, fog: false, depthWrite: false })
+            );
+            scene.add(skyDome);
+            /** Tekstur semak rumput lebat 512x512 transparan dengan ujung helai magenta-lavender (sesuai 1000349625.png) */
+            function createLushBushTexture() {
+                const W = 512;
+                const H = 512;
+                const canvas = document.createElement('canvas');
+                canvas.width = W;
+                canvas.height = H;
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, W, H);
+
+                let seed = 314159;
+                function rand() {
+                    seed = (seed * 16807) % 2147483647;
+                    return (seed - 1) / 2147483646;
+                }
+
+                const cx = W * 0.5;
+                const baseY = H * 0.88;
+                const domeRx = 206;
+                const domeRy = 232;
+
+                // Bayangan/inti gundukan dalam agar semak tampak padat
+                const coreGrad = ctx.createRadialGradient(cx, baseY - 95, 22, cx, baseY - 75, 210);
+                coreGrad.addColorStop(0.0, 'rgba(78, 109, 44, 0.98)');
+                coreGrad.addColorStop(0.65, 'rgba(58, 84, 32, 0.95)');
+                coreGrad.addColorStop(1.0, 'rgba(42, 62, 24, 0.0)');
+                ctx.fillStyle = coreGrad;
+                ctx.beginPath();
+                ctx.ellipse(cx, baseY - 40, domeRx * 0.88, domeRy * 0.68, 0, Math.PI, Math.PI * 2);
+                ctx.closePath();
+                ctx.fill();
+
+                const palette = ['#4e6d2c', '#6e933b', '#8fb851', '#b4d17a'];
+                const bladeCount = 520;
+
+                for (let i = 0; i < bladeCount; i++) {
+                    // Sebarkan helai rumput dalam bentuk gundukan setengah lingkaran
+                    const t = i / bladeCount;
+                    const u = (rand() - 0.5) * 2.0;
+                    const v = rand();
+                    const anglePos = Math.PI + (u * 0.5 + 0.5) * Math.PI;
+                    const radFactor = 0.25 + Math.pow(v, 0.65) * 0.78;
+
+                    const bx = cx + Math.cos(anglePos) * domeRx * radFactor;
+                    const by = baseY + Math.sin(anglePos) * domeRy * radFactor * 0.72;
+
+                    const normDist = Math.abs(bx - cx) / domeRx;
+                    const isBottomFringe = by > baseY - 68 && normDist > 0.35;
+                    const isTopCrown = by < baseY - 145 && normDist < 0.55;
+
+                    const len = 34 + rand() * 52;
+                    const bw = 4.2 + rand() * 5.0;
+                    const tilt = (bx - cx) * 0.0042 + (rand() - 0.5) * 0.45;
+                    const bend = (rand() - 0.5) * 18 + (bx - cx) * 0.08;
+
+                    // Pilih warna berlapis (gelap di dalam/bawah, cerah di puncak)
+                    let color = palette[Math.floor(t * 3.99)];
+                    if (isTopCrown && rand() > 0.4) color = '#b4d17a';
+                    if (isBottomFringe && rand() > 0.62) {
+                        // Aksen lembut magenta/lavender-pinkish di ujung tepi bawah
+                        color = rand() > 0.5 ? '#c074a6' : '#a86492';
+                    }
+
+                    ctx.save();
+                    ctx.translate(bx, by);
+                    ctx.rotate(tilt);
+                    ctx.fillStyle = color;
+                    ctx.beginPath();
+                    ctx.moveTo(-bw * 0.5, 0);
+                    ctx.quadraticCurveTo(-bw * 0.35 + bend * 0.35, -len * 0.55, bend, -len);
+                    ctx.quadraticCurveTo(bw * 0.35 + bend * 0.35, -len * 0.55, bw * 0.5, 0);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.restore();
                 }
 
                 const tex = new THREE.CanvasTexture(canvas);
                 if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
                 return tex;
             }
+            const lushBushTex = createLushBushTexture();
+            const lushBushMat = new THREE.MeshStandardMaterial({
+                map: lushBushTex,
+                alphaTest: 0.35,
+                transparent: true,
+                side: THREE.DoubleSide,
+                depthWrite: true,
+                roughness: 0.9,
+                metalness: 0.0
+            });
 
-            const skyDome = new THREE.Mesh(
-                new THREE.SphereGeometry(110, 32, 20),
-                new THREE.MeshBasicMaterial({ map: createNightSkyTexture(), side: THREE.BackSide, fog: false, depthWrite: false })
-            );
-            scene.add(skyDome);
-
-            const starCount = 260;
+            // Bintang berkelip lembut di sekeliling langit malam
+            const starCount = 320;
             const starGeo = new THREE.BufferGeometry();
             const starPositions = new Float32Array(starCount * 3);
-            const starColors = new Float32Array(starCount * 3);
             for (let i = 0; i < starCount; i++) {
+                const r = 46 + Math.random() * 28;
                 const theta = Math.random() * Math.PI * 2;
-                const phi = Math.random() * Math.PI * 0.62;
-                const r = 52 + Math.random() * 38;
+                const phi = Math.random() * Math.PI * 0.58;
                 starPositions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-                starPositions[i * 3 + 1] = r * Math.cos(phi) + 4;
+                starPositions[i * 3 + 1] = r * Math.cos(phi) + 2;
                 starPositions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-
-                const tint = Math.random();
-                starColors[i * 3] = tint > 0.7 ? 1.0 : 0.88;
-                starColors[i * 3 + 1] = tint > 0.7 ? 0.94 : 0.93;
-                starColors[i * 3 + 2] = tint > 0.7 ? 0.78 : 1.0;
             }
             starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
-            starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
             const starFieldMat = new THREE.PointsMaterial({
-                size: 0.55,
-                vertexColors: true,
+                color: 0xe8f1ff,
+                size: 0.28,
                 transparent: true,
-                opacity: 0.9,
-                depthWrite: false,
-                fog: false
+                opacity: 0.85,
+                depthWrite: false
             });
             const starField = new THREE.Points(starGeo, starFieldMat);
             scene.add(starField);
@@ -843,40 +990,196 @@
                 return tex;
             }
 
+            /** Tekstur rumput hand-painted seamless dengan bercak tanah zaitun-cokelat, rumpun rumput kipas, dan gugusan batu cobblestone */
             function createGrassTexture() {
+                const size = 512;
                 const canvas = document.createElement('canvas');
-                canvas.width = 512;
-                canvas.height = 512;
+                canvas.width = size;
+                canvas.height = size;
                 const ctx = canvas.getContext('2d');
-                ctx.fillStyle = '#7ea352';
-                ctx.fillRect(0, 0, 512, 512);
 
-                for (let i = 0; i < 45; i++) {
-                    const x = Math.random() * 512;
-                    const y = Math.random() * 512;
-                    const r = 35 + Math.random() * 90;
-                    const grad = ctx.createRadialGradient(x, y, 5, x, y, r);
-                    const isLight = Math.random() > 0.48;
-                    grad.addColorStop(0, isLight ? 'rgba(148, 182, 92, 0.34)' : 'rgba(88, 122, 54, 0.34)');
-                    grad.addColorStop(1, 'rgba(126, 163, 82, 0)');
-                    ctx.fillStyle = grad;
-                    ctx.beginPath();
-                    ctx.arc(x, y, r, 0, Math.PI * 2);
-                    ctx.fill();
+                // Seed deterministik agar pola rapi dan konsisten
+                let seed = 48271;
+                function rand() {
+                    seed = (seed * 16807) % 2147483647;
+                    return (seed - 1) / 2147483646;
                 }
 
-                for (let i = 0; i < 900; i++) {
-                    const x = Math.random() * 512;
-                    const y = Math.random() * 512;
-                    const h = 4 + Math.random() * 7;
-                    ctx.strokeStyle = Math.random() > 0.5 ? 'rgba(166, 200, 108, 0.4)' : 'rgba(74, 104, 44, 0.4)';
-                    ctx.lineWidth = 1.2;
-                    ctx.beginPath();
-                    ctx.moveTo(x, y);
-                    ctx.lineTo(x + (Math.random() - 0.5) * 3, y - h);
+                // Helper menggambar secara seamless (wrap-around 3x3 di tepi tile)
+                function drawWrapped(x, y, drawFn) {
+                    for (let ox = -1; ox <= 1; ox++) {
+                        for (let oy = -1; oy <= 1; oy++) {
+                            drawFn(x + ox * size, y + oy * size);
+                        }
+                    }
+                }
+
+                // 1. Dasar rumput hijau lumut matte lembut (#5f7f38)
+                ctx.fillStyle = '#5f7f38';
+                ctx.fillRect(0, 0, size, size);
+
+                // 2. Variasi sapuan lembut hijau lumut terang & gelap (#6d8f40, #537130)
+                for (let i = 0; i < 65; i++) {
+                    const x = rand() * size;
+                    const y = rand() * size;
+                    const r = 36 + rand() * 88;
+                    const col = rand() > 0.48 ? '109, 143, 64' : '83, 113, 48';
+                    drawWrapped(x, y, function (wx, wy) {
+                        const grad = ctx.createRadialGradient(wx, wy, 4, wx, wy, r);
+                        grad.addColorStop(0, 'rgba(' + col + ', 0.48)');
+                        grad.addColorStop(1, 'rgba(' + col + ', 0)');
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(wx, wy, r, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+                }
+
+                // 3. Bercak tanah hangat zaitun-cokelat organik (#8a7d4a, #7c7242)
+                for (let i = 0; i < 36; i++) {
+                    const x = rand() * size;
+                    const y = rand() * size;
+                    const rx = 28 + rand() * 62;
+                    const ry = 20 + rand() * 44;
+                    const angle = rand() * Math.PI;
+                    const col = rand() > 0.45 ? '138, 125, 74' : '124, 114, 66';
+                    drawWrapped(x, y, function (wx, wy) {
+                        ctx.save();
+                        ctx.translate(wx, wy);
+                        ctx.rotate(angle);
+                        ctx.scale(1, ry / rx);
+                        const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, rx);
+                        grad.addColorStop(0, 'rgba(' + col + ', 0.72)');
+                        grad.addColorStop(0.65, 'rgba(' + col + ', 0.36)');
+                        grad.addColorStop(1, 'rgba(' + col + ', 0)');
+                        ctx.fillStyle = grad;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, rx, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.restore();
+                    });
+                }
+
+                // Helper menggambar batu cobblestone membulat bergaya hand-painted
+                function drawRoundedStone(cx, cy, w, h, rot, fillCol) {
+                    ctx.save();
+                    ctx.translate(cx, cy);
+                    ctx.rotate(rot);
+
+                    const hw = w * 0.5;
+                    const hh = h * 0.5;
+                    const rad = Math.min(w, h) * 0.32;
+
+                    function traceStone() {
+                        ctx.beginPath();
+                        ctx.moveTo(-hw + rad, -hh);
+                        ctx.lineTo(hw - rad, -hh);
+                        ctx.quadraticCurveTo(hw, -hh, hw, -hh + rad);
+                        ctx.lineTo(hw, hh - rad);
+                        ctx.quadraticCurveTo(hw, hh, hw - rad, hh);
+                        ctx.lineTo(-hw + rad, hh);
+                        ctx.quadraticCurveTo(-hw, hh, -hw, hh - rad);
+                        ctx.lineTo(-hw, -hh + rad);
+                        ctx.quadraticCurveTo(-hw, -hh, -hw + rad, -hh);
+                        ctx.closePath();
+                    }
+
+                    // Celah gelap di bawah/sekeliling batu (#5b5944)
+                    traceStone();
+                    ctx.lineWidth = 5;
+                    ctx.strokeStyle = 'rgba(91, 89, 68, 0.72)';
                     ctx.stroke();
+
+                    // Warna utama batu (#8a886d / #79775e)
+                    traceStone();
+                    ctx.fillStyle = fillCol;
+                    ctx.fill();
+
+                    // Highlight lembut atas-kiri
+                    ctx.fillStyle = 'rgba(182, 178, 148, 0.24)';
+                    ctx.beginPath();
+                    ctx.ellipse(-hw * 0.18, -hh * 0.2, hw * 0.48, hh * 0.26, -0.15, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.restore();
                 }
-                return makeTexSRGB(canvas, 2, 2);
+
+                // 4. Gugusan batu cobblestone usang yang menyembul dari tanah & rumput
+                const clusters = [
+                    {
+                        cx: 256, cy: 256,
+                        stones: [
+                            [-44, -36, 44, 38, -0.08], [2, -48, 42, 34, 0.06], [42, -30, 32, 30, 0.12],
+                            [-48, 8, 40, 36, 0.05], [-4, 0, 44, 36, -0.04], [40, 12, 34, 32, -0.09],
+                            [-30, 46, 36, 30, 0.1], [14, 42, 34, 28, -0.06]
+                        ]
+                    },
+                    {
+                        cx: 86, cy: 96,
+                        stones: [
+                            [-18, -12, 38, 30, -0.1], [22, -6, 32, 26, 0.08], [0, 22, 36, 28, 0.04]
+                        ]
+                    },
+                    {
+                        cx: 418, cy: 422,
+                        stones: [
+                            [-14, -10, 34, 28, 0.07], [22, 6, 36, 30, -0.08], [-6, 24, 30, 24, -0.04]
+                        ]
+                    }
+                ];
+
+                clusters.forEach(function (cl) {
+                    // Dasar tanah lembut di bawah gugusan batu
+                    drawWrapped(cl.cx, cl.cy, function (wx, wy) {
+                        const g = ctx.createRadialGradient(wx, wy, 10, wx, wy, 82);
+                        g.addColorStop(0, 'rgba(124, 114, 66, 0.65)');
+                        g.addColorStop(1, 'rgba(124, 114, 66, 0)');
+                        ctx.fillStyle = g;
+                        ctx.beginPath();
+                        ctx.arc(wx, wy, 82, 0, Math.PI * 2);
+                        ctx.fill();
+                    });
+
+                    cl.stones.forEach(function (s) {
+                        const fillCol = rand() > 0.45 ? '#8a886d' : '#79775e';
+                        drawWrapped(cl.cx + s[0], cl.cy + s[1], function (wx, wy) {
+                            drawRoundedStone(wx, wy, s[2], s[3], s[4], fillCol);
+                        });
+                    });
+                });
+
+                // 5. Rumpun rumput kipas (stylized fan-shaped tufts) di berbagai shade hijau
+                for (let i = 0; i < 150; i++) {
+                    const x = rand() * size;
+                    const y = rand() * size;
+                    const scale = 0.75 + rand() * 0.65;
+                    const blades = 3 + Math.floor(rand() * 3);
+                    const shadePick = rand();
+                    const bladeCol = shadePick > 0.65 ? '#759a46' : (shadePick > 0.3 ? '#628439' : '#4d6b2d');
+
+                    drawWrapped(x, y, function (wx, wy) {
+                        ctx.fillStyle = bladeCol;
+                        for (let b = 0; b < blades; b++) {
+                            const t = blades === 1 ? 0 : (b / (blades - 1)) - 0.5;
+                            const ang = t * 1.15 + (rand() - 0.5) * 0.12;
+                            const len = (10 + (1 - Math.abs(t)) * 6) * scale;
+                            const bw = 2.8 * scale;
+
+                            ctx.save();
+                            ctx.translate(wx, wy);
+                            ctx.rotate(ang);
+                            ctx.beginPath();
+                            ctx.moveTo(-bw, 0);
+                            ctx.quadraticCurveTo(-bw * 0.4, -len * 0.6, 0, -len);
+                            ctx.quadraticCurveTo(bw * 0.4, -len * 0.6, bw, 0);
+                            ctx.closePath();
+                            ctx.fill();
+                            ctx.restore();
+                        }
+                    });
+                }
+
+                return makeTexSRGB(canvas, 3, 3);
             }
 
             function createStoneTexture(baseHex, mossAmount) {
@@ -925,6 +1228,231 @@
                     }
                 }
                 return makeTexSRGB(canvas, 1, 1);
+            }
+
+            /** Tekstur batu granit/basalt gelap matte dengan gradasi vertikal (#3a404c -> #525a6a), grain halus, dan retakan minimal */
+            function createDarkBasaltTexture(topHex, bottomHex, crackCount, mossAmount) {
+                const W = 256;
+                const H = 256;
+                const canvas = document.createElement('canvas');
+                canvas.width = W;
+                canvas.height = H;
+                const ctx = canvas.getContext('2d');
+
+                // Gradasi vertikal lembut (bawah lebih gelap untuk AO kontak tanah, atas menangkap cahaya bulan)
+                const grad = ctx.createLinearGradient(0, 0, 0, H);
+                grad.addColorStop(0.0, topHex || '#525a6a');
+                grad.addColorStop(0.65, '#464d5c');
+                grad.addColorStop(1.0, bottomHex || '#3a404c');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, W, H);
+
+                // Seed deterministik agar pola batu konsisten & halus
+                let seed = 7331 + (crackCount || 0) * 97;
+                function rand() {
+                    seed = (seed * 16807) % 2147483647;
+                    return (seed - 1) / 2147483646;
+                }
+
+                // Grain / noise matte halus untuk tekstur batu organik
+                for (let i = 0; i < 1600; i++) {
+                    const x = rand() * W;
+                    const y = rand() * H;
+                    const s = 1 + rand() * 3;
+                    ctx.fillStyle = rand() > 0.5 ? 'rgba(200, 212, 232, 0.045)' : 'rgba(18, 22, 30, 0.08)';
+                    ctx.fillRect(x, y, s, s);
+                }
+
+                // Bercak variasi permukaan basalt yang sangat lembut
+                for (let i = 0; i < 18; i++) {
+                    const bx = rand() * W;
+                    const by = rand() * H;
+                    const br = 22 + rand() * 44;
+                    const bGrad = ctx.createRadialGradient(bx, by, 2, bx, by, br);
+                    bGrad.addColorStop(0, rand() > 0.5 ? 'rgba(98, 108, 128, 0.14)' : 'rgba(34, 38, 48, 0.18)');
+                    bGrad.addColorStop(1, 'rgba(60, 66, 80, 0)');
+                    ctx.fillStyle = bGrad;
+                    ctx.beginPath();
+                    ctx.arc(bx, by, br, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Retakan tipis minimal (#262a33) tanpa outline kartun
+                ctx.strokeStyle = 'rgba(38, 42, 51, 0.65)';
+                ctx.lineWidth = 1.25;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                const totalCracks = crackCount !== undefined ? crackCount : 7;
+                for (let c = 0; c < totalCracks; c++) {
+                    let cx = rand() * W;
+                    let cy = rand() * H;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy);
+                    const segs = 3 + Math.floor(rand() * 3);
+                    for (let s = 0; s < segs; s++) {
+                        cx += (rand() - 0.5) * 34;
+                        cy += (rand() - 0.35) * 28;
+                        ctx.lineTo(cx, cy);
+                    }
+                    ctx.stroke();
+                }
+
+                // Lumut malam gelap opsional yang sangat tipis di dekat dasar
+                if (mossAmount && mossAmount > 0) {
+                    for (let m = 0; m < 10 * mossAmount; m++) {
+                        const mx = rand() * W;
+                        const my = H * 0.6 + rand() * H * 0.4;
+                        const mr = 10 + rand() * 20;
+                        const mGrad = ctx.createRadialGradient(mx, my, 2, mx, my, mr);
+                        mGrad.addColorStop(0, 'rgba(54, 78, 56, 0.28)');
+                        mGrad.addColorStop(1, 'rgba(54, 78, 56, 0)');
+                        ctx.fillStyle = mGrad;
+                        ctx.beginPath();
+                        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                return makeTexSRGB(canvas, 1, 1);
+            }
+
+            /** Tekstur batu kapur kuno gaya illustrated/hand-drawn (krem-beige hangat, bayangan lavender-grey, outline tinta sepia) sesuai referensi 1000349587.png */
+            function createIllustratedStoneTexture(repeatX, repeatY, isFlutedPillar, withTopMoss) {
+                const W = 256;
+                const H = 256;
+                const canvas = document.createElement('canvas');
+                canvas.width = W;
+                canvas.height = H;
+                const ctx = canvas.getContext('2d');
+
+                // Warna dasar krem-beige hangat (#dfd5c6)
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+                bgGrad.addColorStop(0.0, '#e6ddd0');
+                bgGrad.addColorStop(0.5, '#dfd5c6');
+                bgGrad.addColorStop(0.85, '#cbbca8');
+                bgGrad.addColorStop(1.0, '#a498a6');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, W, H);
+
+                let seed = isFlutedPillar ? 9123 : 4271;
+                function rand() {
+                    seed = (seed * 16807) % 2147483647;
+                    return (seed - 1) / 2147483646;
+                }
+
+                if (isFlutedPillar) {
+                    // Alur vertikal (fluted) khas pilar kuno illustrated
+                    const flutes = 10;
+                    const fw = W / flutes;
+                    for (let i = 0; i < flutes; i++) {
+                        const x = i * fw;
+                        const fGrad = ctx.createLinearGradient(x, 0, x + fw, 0);
+                        fGrad.addColorStop(0.0, '#dfd5c6');
+                        fGrad.addColorStop(0.28, '#ebe3d7');
+                        fGrad.addColorStop(0.58, '#cbbca8');
+                        fGrad.addColorStop(0.86, '#a498a6');
+                        fGrad.addColorStop(1.0, '#8f8394');
+                        ctx.fillStyle = fGrad;
+                        ctx.fillRect(x, 0, fw, H);
+
+                        ctx.strokeStyle = 'rgba(61, 53, 64, 0.52)';
+                        ctx.lineWidth = 1.6;
+                        ctx.beginPath();
+                        ctx.moveTo(x, 0);
+                        ctx.lineTo(x, H);
+                        ctx.stroke();
+                    }
+
+                    // Garis sambungan cincin horizontal tipis
+                    ctx.strokeStyle = '#3d3540';
+                    ctx.lineWidth = 2.0;
+                    [86, 172].forEach(function (hy) {
+                        ctx.beginPath();
+                        ctx.moveTo(0, hy);
+                        ctx.lineTo(W, hy);
+                        ctx.stroke();
+
+                        ctx.fillStyle = 'rgba(143, 131, 148, 0.35)';
+                        ctx.fillRect(0, hy + 2, W, 6);
+                    });
+                } else {
+                    // Susunan blok batu besar bergaya cel-shaded illustrated
+                    const rows = 4;
+                    const rowH = H / rows;
+                    for (let r = 0; r < rows; r++) {
+                        const y = r * rowH;
+                        let x = (r % 2 === 0) ? 0 : -34;
+                        while (x < W) {
+                            const bw = 64 + Math.floor(rand() * 44);
+                            const isCoolShadow = rand() > 0.62;
+                            const blockCol = isCoolShadow ? '#a498a6' : (rand() > 0.45 ? '#dfd5c6' : '#cbbca8');
+                            ctx.fillStyle = blockCol;
+                            ctx.fillRect(x + 1, y + 1, bw - 2, rowH - 2);
+
+                            // Highlight bevel atas-kiri hangat
+                            ctx.fillStyle = 'rgba(247, 241, 232, 0.65)';
+                            ctx.fillRect(x + 2, y + 2, bw - 6, 4);
+
+                            // Bayangan cel-shaded bawah-kanan lavender-grey
+                            ctx.fillStyle = 'rgba(143, 131, 148, 0.48)';
+                            ctx.fillRect(x + 2, y + rowH - 10, bw - 4, 8);
+                            ctx.fillRect(x + bw - 8, y + 4, 6, rowH - 6);
+
+                            // Outline tinta sepia tipis & sedikit tidak kaku
+                            ctx.strokeStyle = '#3d3540';
+                            ctx.lineWidth = 2.2;
+                            ctx.strokeRect(x + 1, y + 1, bw - 2, rowH - 2);
+
+                            // Cuilan / chip halus di tepi balok
+                            if (rand() > 0.55) {
+                                const cx = x + 12 + rand() * Math.max(10, bw - 24);
+                                ctx.fillStyle = '#8f8394';
+                                ctx.beginPath();
+                                ctx.moveTo(cx, y + 1);
+                                ctx.lineTo(cx + 9, y + 1);
+                                ctx.lineTo(cx + 4, y + 8);
+                                ctx.closePath();
+                                ctx.fill();
+                            }
+                            x += bw;
+                        }
+                    }
+                }
+
+                // Retakan tangan tipis bergaya tinta (#3d3540)
+                ctx.strokeStyle = 'rgba(61, 53, 64, 0.68)';
+                ctx.lineWidth = 1.5;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                const crackCount = isFlutedPillar ? 6 : 8;
+                for (let c = 0; c < crackCount; c++) {
+                    let cx = rand() * W;
+                    let cy = rand() * H;
+                    ctx.beginPath();
+                    ctx.moveTo(cx, cy);
+                    const steps = 3 + Math.floor(rand() * 3);
+                    for (let s = 0; s < steps; s++) {
+                        cx += (rand() - 0.5) * 28;
+                        cy += (rand() - 0.25) * 24;
+                        ctx.lineTo(cx, cy);
+                    }
+                    ctx.stroke();
+                }
+
+                // Bercak lumut & rambat hijau lembut di tepi atas (opsional)
+                if (withTopMoss) {
+                    for (let m = 0; m < 22; m++) {
+                        const mx = rand() * W;
+                        const my = rand() * 18;
+                        const mr = 7 + rand() * 12;
+                        ctx.fillStyle = m % 3 === 0 ? '#3f6331' : (m % 2 === 0 ? '#5e8c4a' : '#7db362');
+                        ctx.beginPath();
+                        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                return makeTexSRGB(canvas, repeatX || 1, repeatY || 1);
             }
 
             function createDirtTexture() {
@@ -1335,13 +1863,16 @@
             const mats = {
                 grassTop: new THREE.MeshStandardMaterial({ map: createGrassTexture(), roughness: 0.95, metalness: 0.0 }),
                 dirtSide: new THREE.MeshStandardMaterial({ map: createDirtTexture(), roughness: 0.96, metalness: 0.0 }),
-                ruinStone: new THREE.MeshStandardMaterial({ map: createStoneTexture('#b0a896', 0.3), roughness: 0.92, metalness: 0.02 }),
-                altarStone: new THREE.MeshStandardMaterial({ map: createStoneTexture('#7a7d79', 0.15), roughness: 0.88, metalness: 0.04 }),
-                whiteRock: new THREE.MeshStandardMaterial({ color: 0xd1cec5, roughness: 0.92, metalness: 0.0 }),
+                ruinStone: new THREE.MeshStandardMaterial({ map: createDarkBasaltTexture('#525a6a', '#3a404c', 8, 0.35), roughness: 0.96, metalness: 0.0 }),
+                altarStone: new THREE.MeshStandardMaterial({ map: createDarkBasaltTexture('#4f5766', '#373d49', 6, 0.2), roughness: 0.95, metalness: 0.0 }),
+                altarDeckStone: new THREE.MeshStandardMaterial({ map: createDarkBasaltTexture('#3d434f', '#2f343f', 2, 0.0), roughness: 0.98, metalness: 0.0 }),
+                pillarStone: new THREE.MeshStandardMaterial({ map: createDarkBasaltTexture('#545d6d', '#383e4a', 9, 0.25), roughness: 0.95, metalness: 0.0 }),
+                wellStone: new THREE.MeshStandardMaterial({ map: createDarkBasaltTexture('#4d5564', '#363c48', 7, 0.4), roughness: 0.96, metalness: 0.0 }),
+                whiteRock: new THREE.MeshStandardMaterial({ color: 0xcdcfcc, roughness: 0.88, metalness: 0.0 }),
                 chainMetal: new THREE.MeshStandardMaterial({ color: 0x3b3834, roughness: 0.55, metalness: 0.65 }),
-                moss: new THREE.MeshStandardMaterial({ color: 0x5c8c38, roughness: 0.94, metalness: 0.0 }),
-                bushLight: new THREE.MeshStandardMaterial({ color: 0x6ea342, roughness: 0.9, metalness: 0.0 }),
-                bushDark: new THREE.MeshStandardMaterial({ color: 0x456e2b, roughness: 0.92, metalness: 0.0 }),
+                moss: new THREE.MeshStandardMaterial({ color: 0x5c803a, roughness: 0.9, metalness: 0.0 }),
+                bushLight: new THREE.MeshStandardMaterial({ color: 0x769c47, roughness: 0.88, metalness: 0.0 }),
+                bushDark: new THREE.MeshStandardMaterial({ color: 0x48692f, roughness: 0.92, metalness: 0.0 }),
                 agave: new THREE.MeshStandardMaterial({ color: 0x5f8575, roughness: 0.78, metalness: 0.0 }),
                 trunk: new THREE.MeshStandardMaterial({ color: 0x634b35, roughness: 0.95, metalness: 0.0 }),
                 wellWater: new THREE.MeshStandardMaterial({ color: 0x2b6b7a, roughness: 0.25, metalness: 0.1 })
@@ -1353,6 +1884,105 @@
             const redRuneTex = createRedRuneTexture();
             const demonWingTex = createDemonWingTexture();
             const starFlareTex = createStarFlareTexture();
+
+            /** Tekstur rune kuno biru elektrik / cyan menyala di permukaan tugu obsidian */
+            function createObeliskRuneTexture() {
+                const W = 256;
+                const H = 512;
+                const canvas = document.createElement('canvas');
+                canvas.width = W;
+                canvas.height = H;
+                const ctx = canvas.getContext('2d');
+
+                // Dasar transparan/gelap agar bisa dipakai sebagai emissiveMap maupun overlay di sisi depan
+                ctx.clearRect(0, 0, W, H);
+
+                // Retakan tipis samar di batu obsidian
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+                ctx.lineWidth = 1.6;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                const cracks = [
+                    [[42, 90], [88, 128], [134, 152], [182, 196]],
+                    [[214, 130], [176, 168], [132, 210]],
+                    [[38, 286], [92, 314], [148, 338], [218, 372]],
+                    [[205, 420], [156, 442], [108, 474]]
+                ];
+                cracks.forEach(function (pts) {
+                    ctx.beginPath();
+                    pts.forEach(function (p, i) {
+                        if (i === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+                    });
+                    ctx.stroke();
+                });
+
+                // Deretan rune geometris kuno vertikal (cyan #3ef0ff / electric blue #00c8ff)
+                ctx.strokeStyle = '#3ef0ff';
+                ctx.shadowColor = '#00c8ff';
+                ctx.shadowBlur = 12;
+                ctx.lineWidth = 5;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+
+                const cx = W / 2;
+                const glyphs = [
+                    // Glyph 1 (atas)
+                    function (y) {
+                        ctx.beginPath();
+                        ctx.moveTo(cx - 22, y - 16); ctx.lineTo(cx + 22, y - 16);
+                        ctx.lineTo(cx - 18, y + 18); ctx.lineTo(cx + 20, y + 18);
+                        ctx.moveTo(cx, y - 22); ctx.lineTo(cx, y + 24);
+                        ctx.stroke();
+                    },
+                    // Glyph 2
+                    function (y) {
+                        ctx.beginPath();
+                        ctx.moveTo(cx - 20, y - 18); ctx.lineTo(cx + 22, y - 12);
+                        ctx.lineTo(cx - 16, y + 14); ctx.lineTo(cx + 20, y + 20);
+                        ctx.stroke();
+                    },
+                    // Glyph 3 (segitiga runcing)
+                    function (y) {
+                        ctx.beginPath();
+                        ctx.moveTo(cx, y - 22); ctx.lineTo(cx + 24, y + 14);
+                        ctx.lineTo(cx - 24, y + 14); ctx.closePath();
+                        ctx.moveTo(cx - 14, y - 2); ctx.lineTo(cx + 14, y - 2);
+                        ctx.stroke();
+                    },
+                    // Glyph 4
+                    function (y) {
+                        ctx.beginPath();
+                        ctx.moveTo(cx - 22, y - 14); ctx.lineTo(cx + 22, y - 4);
+                        ctx.moveTo(cx - 18, y + 4); ctx.lineTo(cx + 18, y - 18);
+                        ctx.moveTo(cx - 14, y + 18); ctx.lineTo(cx + 20, y + 12);
+                        ctx.stroke();
+                    },
+                    // Glyph 5 (diamond bersilang)
+                    function (y) {
+                        ctx.beginPath();
+                        ctx.moveTo(cx, y - 22); ctx.lineTo(cx + 20, y);
+                        ctx.lineTo(cx, y + 22); ctx.lineTo(cx - 20, y); ctx.closePath();
+                        ctx.moveTo(cx - 12, y - 12); ctx.lineTo(cx + 12, y + 12);
+                        ctx.stroke();
+                    },
+                    // Glyph 6 (lingkaran terbelah bawah)
+                    function (y) {
+                        ctx.beginPath();
+                        ctx.arc(cx, y, 22, 0, Math.PI * 2);
+                        ctx.moveTo(cx, y - 34); ctx.lineTo(cx, y + 36);
+                        ctx.stroke();
+                    }
+                ];
+
+                glyphs.forEach(function (drawFn, i) {
+                    drawFn(76 + i * 68);
+                });
+
+                const tex = new THREE.CanvasTexture(canvas);
+                if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+                return tex;
+            }
+            const obeliskRuneTex = createObeliskRuneTexture();
 
             function setShadow(obj, cast, receive) {
                 obj.traverse(function (child) {
@@ -1451,7 +2081,7 @@
                 });
 
                 const topY = stepRadii.length * stepHeight;
-                const deck = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 3.2, 0.14, 36), mats.ruinStone);
+                const deck = new THREE.Mesh(new THREE.CylinderGeometry(3.15, 3.2, 0.14, 36), mats.altarDeckStone);
                 deck.position.y = topY + 0.05;
                 altar.add(deck);
 
@@ -1482,71 +2112,324 @@
                     pillarGroup.add(baseBlock);
 
                     const baseCap = new THREE.Mesh(new THREE.BoxGeometry(1.28, 0.16, 1.28), mats.ruinStone);
-                    baseCap.position.y = 1.32;
+                    baseCap.position.y = 1.36;
                     pillarGroup.add(baseCap);
 
-                    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 3.25, 12), mats.altarStone);
-                    shaft.position.y = 3.0;
+                    const shaftH = 2.6;
+                    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, shaftH, 10), mats.pillarStone);
+                    shaft.position.y = 1.44 + shaftH / 2;
                     pillarGroup.add(shaft);
 
-                    [1.85, 2.15, 2.45].forEach(function (cy, idx) {
-                        if (i % 2 === 0 && idx === 2) return;
-                        const chain = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.045, 6, 16), mats.chainMetal);
-                        chain.position.y = cy;
-                        chain.rotation.x = Math.PI / 2 + (idx % 2 === 0 ? 0.22 : -0.18);
-                        pillarGroup.add(chain);
-                    });
+                    const topCap = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 0.95), mats.ruinStone);
+                    topCap.position.y = 1.44 + shaftH + 0.11;
+                    pillarGroup.add(topCap);
 
-                    const cap1 = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.18, 0.95), mats.altarStone);
-                    cap1.position.y = 4.65;
-                    pillarGroup.add(cap1);
-
-                    const cap2 = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.2, 1.12), mats.ruinStone);
-                    cap2.position.y = 4.82;
-                    pillarGroup.add(cap2);
+                    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.045, 6, 14), mats.chainMetal);
+                    ring.rotation.x = Math.PI / 2;
+                    ring.position.y = 1.44 + shaftH * 0.62;
+                    pillarGroup.add(ring);
 
                     altar.add(pillarGroup);
-                    hitTargets.push(pillarGroup);
+                }
+
+                // Rantai penghubung melengkung antar 6 pilar altar
+                for (let i = 0; i < 6; i++) {
+                    const a1 = (i * Math.PI * 2) / 6 + Math.PI / 6;
+                    const a2 = (((i + 1) % 6) * Math.PI * 2) / 6 + Math.PI / 6;
+                    const p1 = new THREE.Vector3(Math.cos(a1) * 3.8, 3.05, Math.sin(a1) * 3.8);
+                    const p2 = new THREE.Vector3(Math.cos(a2) * 3.8, 3.05, Math.sin(a2) * 3.8);
+                    const mid = p1.clone().add(p2).multiplyScalar(0.5);
+                    mid.y -= 0.55;
+                    const curve = new THREE.QuadraticBezierCurve3(p1, mid, p2);
+                    const chain = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.04, 6, false), mats.chainMetal);
+                    altar.add(chain);
                 }
 
                 setShadow(altar, true, true);
                 diorama.add(altar);
+                hitTargets.push(altar);
             }
 
-            // C. Gerbang Lengkung Batu
+            // C. Gerbang Lengkung Batu Kuno 3D Berlumut & Portal Sihir Merah
+            function createRedPortalVortexTexture() {
+                const size = 256;
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                const cx = size / 2;
+                const cy = size / 2;
+                ctx.clearRect(0, 0, size, size);
+
+                // Inti pusaran merah tua -> terang
+                const g = ctx.createRadialGradient(cx, cy, 4, cx, cy, 122);
+                g.addColorStop(0.0, 'rgba(255, 224, 228, 0.95)');
+                g.addColorStop(0.18, 'rgba(255, 38, 60, 0.9)');
+                g.addColorStop(0.55, 'rgba(135, 12, 28, 0.82)');
+                g.addColorStop(0.88, 'rgba(55, 4, 14, 0.55)');
+                g.addColorStop(1.0, 'rgba(30, 0, 8, 0)');
+                ctx.fillStyle = g;
+                ctx.beginPath();
+                ctx.arc(cx, cy, 122, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Lengan spiral merah menyala
+                for (let s = 0; s < 5; s++) {
+                    const baseA = (s / 5) * Math.PI * 2;
+                    ctx.strokeStyle = s % 2 === 0 ? 'rgba(255, 198, 206, 0.85)' : 'rgba(255, 48, 68, 0.72)';
+                    ctx.lineWidth = s % 2 === 0 ? 7 : 4.5;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    for (let k = 0; k <= 34; k++) {
+                        const t = k / 34;
+                        const a = baseA + t * Math.PI * 2.4;
+                        const r = 8 + t * 108;
+                        const px = cx + Math.cos(a) * r;
+                        const py = cy + Math.sin(a) * r;
+                        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+                    }
+                    ctx.stroke();
+                }
+
+                // Tanda rune kecil melayang di sekitar pusaran
+                ctx.fillStyle = 'rgba(255, 232, 236, 0.92)';
+                for (let i = 0; i < 8; i++) {
+                    const ra = (i / 8) * Math.PI * 2;
+                    const rx = cx + Math.cos(ra) * 72;
+                    const ry = cy + Math.sin(ra) * 72;
+                    ctx.fillRect(rx - 2.5, ry - 6, 5, 12);
+                    ctx.fillRect(rx - 6, ry - 1.5, 12, 3);
+                }
+
+                const tex = new THREE.CanvasTexture(canvas);
+                if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+                return tex;
+            }
+
+            let portalGateGroup = null;
+            let portalVortexOuter = null;
+            let portalVortexInner = null;
+            let portalRimMesh = null;
+            let portalEmbers = null;
+            const portalEmberCount = 24;
+            const portalEmberSpeeds = [];
+            const portalRuneMats = [];
+            let portalLight = null;
+            const portalWorldCenter = new THREE.Vector3(-4.8, 1.35, 5.1);
+            let portalToastCooldown = 0;
+            let portalToastTimer = null;
+
+            // State machine portal 3D halus: dormant -> active (fade & scale in + idle pulse)
+            const portalState = {
+                active: false,
+                blend: 0 // 0 = dormant, 1 = active full
+            };
+
+            function triggerPortalOpen() {
+                portalState.active = true;
+            }
+
             function buildStoneArch() {
                 const arch = new THREE.Group();
                 arch.position.set(-4.8, 0.05, 5.1);
+                portalGateGroup = arch;
 
-                const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.5, 0.75), mats.ruinStone);
-                leftPost.position.set(-1.1, 1.25, 0);
-                arch.add(leftPost);
+                const ivyDarkMat = new THREE.MeshStandardMaterial({ color: 0x264820, roughness: 0.92, metalness: 0.0 });
+                const ivyMidMat = new THREE.MeshStandardMaterial({ color: 0x3b6830, roughness: 0.88, metalness: 0.0 });
+                const ivyLightMat = new THREE.MeshStandardMaterial({ color: 0x52823d, roughness: 0.86, metalness: 0.0 });
 
-                const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.5, 0.75), mats.ruinStone);
-                rightPost.position.set(1.1, 1.25, 0);
-                arch.add(rightPost);
+                // 1. Tangga batu pipih & bongkahan batu berlumut di kanan-kiri ambang
+                const steps = [
+                    { w: 3.1, h: 0.14, d: 1.5, y: 0.07, z: 0.65 },
+                    { w: 2.6, h: 0.14, d: 1.15, y: 0.21, z: 0.35 },
+                    { w: 2.2, h: 0.12, d: 0.9, y: 0.34, z: 0.05 }
+                ];
+                steps.forEach(function (s) {
+                    const stepMesh = new THREE.Mesh(new THREE.BoxGeometry(s.w, s.h, s.d), mats.ruinStone);
+                    stepMesh.position.set(0, s.y, s.z);
+                    arch.add(stepMesh);
+                });
 
-                const curveArch = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.36, 8, 20, Math.PI), mats.ruinStone);
-                curveArch.position.set(0, 2.5, 0);
-                arch.add(curveArch);
-
-                [[-1.65, 0.3, 0.1, 0.65], [1.6, 0.35, 0.15, 0.7], [1.9, 0.18, 0.55, 0.4]].forEach(function (r) {
-                    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r[3], 0), mats.ruinStone);
-                    rock.scale.set(1.1, 0.75, 1.0);
-                    rock.position.set(r[0], r[1], r[2]);
+                const boulders = [
+                    { x: -1.65, y: 0.24, z: 0.45, s: 0.42 },
+                    { x: 1.75, y: 0.22, z: 0.52, s: 0.38 },
+                    { x: -1.4, y: 0.16, z: 1.05, s: 0.28 },
+                    { x: 1.48, y: 0.18, z: 1.02, s: 0.31 }
+                ];
+                boulders.forEach(function (b, idx) {
+                    const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(b.s, 0), mats.ruinStone);
+                    rock.scale.set(1.2, 0.72, 1.0);
+                    rock.position.set(b.x, b.y, b.z);
+                    rock.rotation.set(0.2 * idx, 0.7 * idx, 0.1);
                     arch.add(rock);
                 });
 
-                for (let i = 0; i < 9; i++) {
-                    const a = Math.PI * 0.2 + (i / 8) * Math.PI * 0.65;
-                    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.28 + Math.random() * 0.15, 7, 7), i % 2 === 0 ? mats.moss : mats.bushLight);
-                    leaf.position.set(Math.cos(a) * 1.28, 2.6 + Math.sin(a) * 1.28, (Math.random() - 0.5) * 0.35);
-                    arch.add(leaf);
+                // 2. Dua Pilar Kiri & Kanan dengan Plinth Base & Cornice Capital
+                function addPillar(side) {
+                    const px = side * 1.12;
+                    const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.32, 0.86), mats.altarStone);
+                    plinth.position.set(px, 0.16, 0);
+                    arch.add(plinth);
+
+                    for (let i = 0; i < 4; i++) {
+                        const bw = 0.68 + (i % 2) * 0.04;
+                        const block = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.52, 0.68), mats.ruinStone);
+                        block.position.set(px, 0.58 + i * 0.52, 0);
+                        block.rotation.y = (i % 2 === 0 ? 1 : -1) * 0.04;
+                        arch.add(block);
+                        hitTargets.push(block);
+                    }
+
+                    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.22, 0.86), mats.altarStone);
+                    cap.position.set(px, 2.46, 0);
+                    arch.add(cap);
+                }
+                addPillar(-1);
+                addPillar(1);
+
+                // 3. Cincin Lengkung Batu Voussoir + Aksen Rune Merah Terukir
+                portalRuneMats.length = 0;
+                const vCount = 9;
+                const archCy = 2.48;
+                const archR = 1.12;
+                for (let i = 0; i < vCount; i++) {
+                    // 0 -> Math.PI agar Math.sin(a) positif dan melengkung ke atas (∩)
+                    const a = ((i + 0.5) / vCount) * Math.PI;
+                    const vx = Math.cos(a) * archR;
+                    const vy = archCy + Math.sin(a) * archR;
+
+                    const voussoir = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.52, 0.66), mats.ruinStone);
+                    voussoir.position.set(vx, vy, 0);
+                    voussoir.rotation.z = a - Math.PI / 2;
+                    arch.add(voussoir);
+                    hitTargets.push(voussoir);
+
+                    // Rune merah kecil terukir di sisi dalam lengkungan
+                    const runeMat = new THREE.MeshStandardMaterial({
+                        color: 0x450a0a,
+                        emissive: 0xff1e34,
+                        emissiveIntensity: 0.08,
+                        roughness: 0.4
+                    });
+                    portalRuneMats.push(runeMat);
+                    const runeBar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.05), runeMat);
+                    runeBar.position.set(Math.cos(a) * (archR - 0.14), archCy + Math.sin(a) * (archR - 0.14), 0.34);
+                    runeBar.rotation.z = a - Math.PI / 2;
+                    arch.add(runeBar);
                 }
 
+                // 4. Dinding Batu Runtuh Asimetris di Sisi Kanan
+                const rightWallBlocks = [
+                    { x: 1.78, y: 0.62, z: -0.04, w: 0.68, h: 0.85, d: 0.62 },
+                    { x: 1.86, y: 1.38, z: -0.02, w: 0.56, h: 0.72, d: 0.58 },
+                    { x: 1.72, y: 2.02, z: -0.05, w: 0.62, h: 0.58, d: 0.54 },
+                    { x: 2.28, y: 0.42, z: -0.08, w: 0.52, h: 0.68, d: 0.5 }
+                ];
+                rightWallBlocks.forEach(function (rb) {
+                    const m = new THREE.Mesh(new THREE.BoxGeometry(rb.w, rb.h, rb.d), mats.ruinStone);
+                    m.position.set(rb.x, rb.y, rb.z);
+                    arch.add(m);
+                    hitTargets.push(m);
+                });
+
+                // 5. Gugusan Tanaman Rambat Ivy Hijau 3D
+                const ivyClusters = [
+                    // Puncak lengkungan
+                    [-0.85, 3.38, 0.34, 0.28], [-0.45, 3.68, 0.3, 0.32], [0.02, 3.82, 0.28, 0.36],
+                    [0.48, 3.64, 0.32, 0.3], [0.88, 3.32, 0.28, 0.26],
+                    // Merambat turun di pilar kiri
+                    [-1.32, 2.75, 0.34, 0.26], [-1.38, 2.35, 0.32, 0.24], [-1.35, 1.92, 0.33, 0.25],
+                    [-1.4, 1.48, 0.3, 0.22], [-1.36, 1.05, 0.32, 0.2],
+                    // Merambat di dinding runtuh kanan
+                    [1.76, 2.22, 0.32, 0.26], [1.94, 1.82, 0.3, 0.28], [2.02, 1.38, 0.28, 0.25],
+                    [1.92, 0.92, 0.3, 0.22]
+                ];
+                ivyClusters.forEach(function (c, i) {
+                    const mat = i % 3 === 0 ? ivyLightMat : (i % 2 === 0 ? ivyMidMat : ivyDarkMat);
+                    const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(c[3], 0), mat);
+                    puff.scale.set(1.15, 0.85, 0.72);
+                    puff.position.set(c[0], c[1], c[2]);
+                    puff.rotation.set(i * 0.4, i * 0.9, i * 0.3);
+                    arch.add(puff);
+                });
+
+                // 6. Portal Sihir Merah 3D Berlapis di Dalam Bukaan Gerbang
+                const vortexTex = createRedPortalVortexTexture();
+                portalVortexOuter = new THREE.Mesh(
+                    new THREE.PlaneGeometry(1.88, 2.72),
+                    new THREE.MeshBasicMaterial({
+                        map: vortexTex,
+                        transparent: true,
+                        opacity: 0,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false,
+                        side: THREE.DoubleSide
+                    })
+                );
+                portalVortexOuter.position.set(0, 1.72, 0);
+                arch.add(portalVortexOuter);
+
+                portalVortexInner = new THREE.Mesh(
+                    new THREE.PlaneGeometry(1.42, 2.18),
+                    new THREE.MeshBasicMaterial({
+                        map: vortexTex,
+                        color: 0xff9aa5,
+                        transparent: true,
+                        opacity: 0,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false,
+                        side: THREE.DoubleSide
+                    })
+                );
+                portalVortexInner.position.set(0, 1.72, 0.03);
+                arch.add(portalVortexInner);
+
+                portalRimMesh = new THREE.Mesh(
+                    new THREE.TorusGeometry(0.92, 0.045, 8, 36),
+                    new THREE.MeshBasicMaterial({
+                        color: 0xff2a3c,
+                        transparent: true,
+                        opacity: 0,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false
+                    })
+                );
+                portalRimMesh.scale.set(1.0, 1.44, 1.0);
+                portalRimMesh.position.set(0, 1.72, 0.04);
+                arch.add(portalRimMesh);
+
+                // Partikel bara api merah naik di sekitar gerbang
+                const peGeo = new THREE.BufferGeometry();
+                const pePos = new Float32Array(portalEmberCount * 3);
+                portalEmberSpeeds.length = 0;
+                for (let i = 0; i < portalEmberCount; i++) {
+                    pePos[i * 3] = (Math.random() - 0.5) * 2.1;
+                    pePos[i * 3 + 1] = 0.4 + Math.random() * 2.8;
+                    pePos[i * 3 + 2] = (Math.random() - 0.5) * 0.7;
+                    portalEmberSpeeds.push(0.45 + Math.random() * 0.75);
+                }
+                peGeo.setAttribute('position', new THREE.BufferAttribute(pePos, 3));
+                portalEmbers = new THREE.Points(
+                    peGeo,
+                    new THREE.PointsMaterial({
+                        color: 0xff5c6f,
+                        size: 0.14,
+                        transparent: true,
+                        opacity: 0,
+                        blending: THREE.AdditiveBlending,
+                        depthWrite: false
+                    })
+                );
+                arch.add(portalEmbers);
+
+                // Cahaya merah lembut memantul ke tangga batu
+                portalLight = new THREE.PointLight(0xff2a3c, 0, 7.5, 1.6);
+                portalLight.position.set(0, 1.55, 0.85);
+                arch.add(portalLight);
+
                 setShadow(arch, true, true);
+                portalWorldCenter.set(arch.position.x, 1.35, arch.position.z);
                 diorama.add(arch);
-                hitTargets.push(arch);
             }
 
             // D. Sumur Batu Kecil
@@ -1558,108 +2441,168 @@
                 base.position.y = 0.05;
                 well.add(base);
 
-                const wallMat = mats.ruinStone.clone();
-                wallMat.side = THREE.DoubleSide;
-                const wall = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.98, 0.85, 14, 1, true), wallMat);
-                wall.position.y = 0.48;
-                well.add(wall);
-
-                const rim = new THREE.Mesh(new THREE.TorusGeometry(0.82, 0.18, 8, 18), mats.ruinStone);
-                rim.rotation.x = Math.PI / 2;
-                rim.position.y = 0.92;
+                const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.0, 0.85, 16, 1, true), mats.wellStone);
+                rim.position.y = 0.48;
                 well.add(rim);
 
-                const water = new THREE.Mesh(new THREE.CircleGeometry(0.75, 16), mats.wellWater);
-                water.rotation.x = -Math.PI / 2;
-                water.position.y = 0.6;
-                well.add(water);
+                const innerRim = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.78, 0.85, 16, 1, true), mats.altarDeckStone);
+                innerRim.position.y = 0.48;
+                well.add(innerRim);
 
-                for (let i = 0; i < 6; i++) {
-                    const a = Math.random() * Math.PI * 1.2;
-                    const m = new THREE.Mesh(new THREE.SphereGeometry(0.18 + Math.random() * 0.1, 6, 6), mats.moss);
-                    m.position.set(Math.cos(a) * 0.85, 1.0, Math.sin(a) * 0.85);
-                    well.add(m);
-                }
+                const topCap = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.14, 8, 24), mats.wellStone);
+                topCap.rotation.x = Math.PI / 2;
+                topCap.position.y = 0.88;
+                well.add(topCap);
+
+                const water = new THREE.Mesh(new THREE.CircleGeometry(0.76, 18), mats.wellWater);
+                water.rotation.x = -Math.PI / 2;
+                water.position.y = 0.62;
+                well.add(water);
 
                 setShadow(well, true, true);
                 diorama.add(well);
                 hitTargets.push(well);
             }
 
-            // E. Reruntuhan Dinding
-            function buildRuinedWallSegment(x, z, rotY, blocks) {
-                const wall = new THREE.Group();
-                wall.position.set(x, 0.05, z);
-                wall.rotation.y = rotY;
-                blocks.forEach(function (bData) {
-                    const b = new THREE.Mesh(new THREE.BoxGeometry(bData[3], bData[4], bData[5]), mats.ruinStone);
-                    b.position.set(bData[0], bData[1] + bData[4] / 2, bData[2]);
-                    wall.add(b);
-                });
-                setShadow(wall, true, true);
-                diorama.add(wall);
-                hitTargets.push(wall);
-            }
-
+            // E. Dinding & Puing Reruntuhan Samping
             function buildRuins() {
-                buildRuinedWallSegment(-1.2, -7.2, 0.05, [
-                    [-1.4, 0, 0, 1.1, 0.8, 0.85], [-0.3, 0, 0, 1.1, 0.8, 0.85], [0.8, 0, 0, 1.1, 0.8, 0.85], [1.9, 0, 0, 1.0, 0.7, 0.85],
-                    [-1.2, 0.8, 0, 1.1, 0.75, 0.82], [-0.1, 0.8, 0, 1.1, 0.75, 0.82], [1.0, 0.8, 0, 0.9, 0.75, 0.82],
-                    [-1.0, 1.55, 0, 1.0, 0.7, 0.8], [0.0, 1.55, 0, 1.0, 0.7, 0.8],
-                    [-0.8, 2.25, 0, 1.0, 0.7, 0.78], [0.1, 2.25, 0, 0.85, 0.65, 0.78],
-                    [-0.5, 2.95, 0, 0.9, 0.65, 0.75], [-0.3, 3.6, 0, 0.7, 0.55, 0.72]
-                ]);
-                buildRuinedWallSegment(-7.0, -3.2, Math.PI / 2 - 0.1, [
-                    [-1.8, 0, 0, 1.2, 2.8, 0.85], [1.8, 0, 0, 1.2, 2.2, 0.85],
-                    [0, 2.75, 0, 3.2, 0.75, 0.85], [-1.5, 2.8, 0, 1.1, 0.65, 0.82], [-0.6, 3.45, 0, 0.9, 0.55, 0.8]
-                ]);
-                buildRuinedWallSegment(-7.3, 4.6, Math.PI / 2, [
-                    [-1.8, 0, 0, 1.2, 1.0, 0.65], [-0.6, 0, 0, 1.2, 1.2, 0.65], [0.6, 0, 0, 1.2, 1.6, 0.65], [1.6, 0, 0, 0.9, 2.6, 0.9]
-                ]);
-                buildRuinedWallSegment(6.8, -0.5, Math.PI / 2 + 0.08, [
-                    [-1.5, 0, 0, 1.1, 1.1, 0.7], [-0.4, 0, 0, 1.2, 1.6, 0.7], [0.8, 0, 0, 1.0, 0.9, 0.7]
-                ]);
+                const ruins = new THREE.Group();
 
-                const brokenPillar = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 1.8, 12), mats.ruinStone);
-                brokenPillar.position.set(4.5, 0.9, -4.8);
-                brokenPillar.rotation.z = 0.06;
-                setShadow(brokenPillar, true, true);
-                diorama.add(brokenPillar);
-                hitTargets.push(brokenPillar);
+                const wallBlocks = [
+                    { x: 5.8, y: 0.9, z: -3.2, w: 0.9, h: 1.8, d: 2.2, ry: 0.25 },
+                    { x: 6.1, y: 0.55, z: -1.6, w: 0.85, h: 1.1, d: 1.2, ry: 0.12 },
+                    { x: -6.4, y: 0.75, z: -2.4, w: 0.85, h: 1.5, d: 1.6, ry: -0.2 },
+                    { x: -6.2, y: 0.45, z: -0.9, w: 0.75, h: 0.9, d: 0.9, ry: 0.15 },
+                    { x: 3.4, y: 0.65, z: -6.2, w: 1.9, h: 1.3, d: 0.85, ry: -0.18 },
+                    { x: -1.8, y: 0.48, z: -6.8, w: 1.3, h: 0.95, d: 0.8, ry: 0.1 }
+                ];
+                wallBlocks.forEach(function (b) {
+                    const block = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), mats.ruinStone);
+                    block.position.set(b.x, b.y, b.z);
+                    block.rotation.y = b.ry;
+                    ruins.add(block);
+                });
+
+                const brokenPillars = [
+                    { x: 5.2, z: 1.2, h: 1.45 },
+                    { x: -5.4, z: 2.2, h: 1.1 }
+                ];
+                brokenPillars.forEach(function (p) {
+                    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, p.h, 10), mats.pillarStone);
+                    shaft.position.set(p.x, p.h / 2 + 0.05, p.z);
+                    ruins.add(shaft);
+                });
+
+                setShadow(ruins, true, true);
+                diorama.add(ruins);
+                hitTargets.push(ruins);
             }
 
-            // F. Pohon Tua Rindang
-            let treeCanopyGroup = null;
-            function buildAncientTree() {
-                const tree = new THREE.Group();
-                tree.position.set(-5.8, 0.05, -6.0);
+            // F. Tugu Obelisk Obsidian Kuno (Menggantikan Pohon Tua)
+            let obeliskDebris = [];
+            let obeliskLight = null;
+            function buildObelisk() {
+                const obelisk = new THREE.Group();
+                obelisk.position.set(-5.8, 0.05, -6.0);
+                // Hadapkan sisi depan ber-rune ke arah altar / kamera depan
+                obelisk.rotation.y = Math.PI * 0.25;
 
-                const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.62, 3.8, 10), mats.trunk);
-                trunk.position.y = 1.85;
-                trunk.rotation.z = -0.06;
-                tree.add(trunk);
+                const obsidianMat = new THREE.MeshStandardMaterial({
+                    color: 0x1b2030,
+                    roughness: 0.78,
+                    metalness: 0.22,
+                    flatShading: true
+                });
+                const obsidianDarkMat = new THREE.MeshStandardMaterial({
+                    color: 0x121622,
+                    roughness: 0.85,
+                    metalness: 0.18,
+                    flatShading: true
+                });
 
-                for (let i = 0; i < 4; i++) {
-                    const a = (i / 4) * Math.PI * 2 + 0.4;
-                    const root = new THREE.Mesh(new THREE.ConeGeometry(0.22, 1.4, 6), mats.trunk);
-                    root.position.set(Math.cos(a) * 0.55, 0.25, Math.sin(a) * 0.55);
-                    root.rotation.z = Math.cos(a) * 1.15;
-                    root.rotation.x = -Math.sin(a) * 1.15;
-                    tree.add(root);
+                // Badan utama tugu obsidian sedikit meruncing (faceted 4-sided shaft)
+                const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.96, 4.9, 4), obsidianMat);
+                shaft.position.y = 2.55;
+                shaft.rotation.y = Math.PI / 4;
+                obelisk.add(shaft);
+
+                // Puncak piramida runcing (pyramidion)
+                const pyramidion = new THREE.Mesh(new THREE.ConeGeometry(0.66, 1.35, 4), obsidianMat);
+                pyramidion.position.y = 5.65;
+                pyramidion.rotation.y = Math.PI / 4;
+                obelisk.add(pyramidion);
+
+                // Panel rune cyan menyala di sisi depan tugu (tajam & tidak silau)
+                const runePlaneMat = new THREE.MeshStandardMaterial({
+                    map: obeliskRuneTex,
+                    emissive: 0x00c8ff,
+                    emissiveMap: obeliskRuneTex,
+                    emissiveIntensity: 1.05,
+                    transparent: true,
+                    alphaTest: 0.05,
+                    depthWrite: false,
+                    roughness: 0.4,
+                    side: THREE.DoubleSide
+                });
+                const runeFront = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 4.15), runePlaneMat);
+                runeFront.position.set(0, 2.7, 0.62);
+                runeFront.rotation.x = -0.055;
+                obelisk.add(runeFront);
+
+                // Aksen rune lebih tipis di sisi samping
+                const runeSide = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 3.6), runePlaneMat);
+                runeSide.position.set(0.62, 2.6, 0);
+                runeSide.rotation.y = Math.PI / 2;
+                runeSide.rotation.z = 0.055;
+                obelisk.add(runeSide);
+
+                // Serpihan batu obsidian tajam & reruntuhan di sekitar dasar tugu
+                const shards = [
+                    { x: -1.15, y: 0.55, z: 0.35, sx: 0.48, sy: 1.5, sz: 0.38, rx: 0.15, rz: 0.42 },
+                    { x: 1.2,   y: 0.48, z: -0.25, sx: 0.44, sy: 1.35, sz: 0.35, rx: -0.1, rz: -0.48 },
+                    { x: -0.55, y: 0.25, z: 0.95, sx: 0.45, sy: 0.65, sz: 0.4, rx: 0.35, rz: 0.22 },
+                    { x: 0.68,  y: 0.28, z: 0.82, sx: 0.38, sy: 0.72, sz: 0.34, rx: 0.25, rz: -0.3 },
+                    { x: 0.1,   y: 0.22, z: -1.05, sx: 0.55, sy: 0.68, sz: 0.45, rx: -0.3, rz: 0.12 },
+                    { x: -0.95, y: 0.2,  z: -0.65, sx: 0.42, sy: 0.55, sz: 0.36, rx: -0.22, rz: 0.35 }
+                ];
+                shards.forEach(function (s, idx) {
+                    const shard = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 0), idx % 2 === 0 ? obsidianDarkMat : obsidianMat);
+                    shard.scale.set(s.sx, s.sy, s.sz);
+                    shard.position.set(s.x, s.y, s.z);
+                    shard.rotation.set(s.rx, idx * 0.8, s.rz);
+                    obelisk.add(shard);
+                });
+
+                // 6 serpihan batu obsidian kecil melayang & mengorbit di sekitar tugu
+                obeliskDebris = [];
+                for (let i = 0; i < 6; i++) {
+                    const angle = (i / 6) * Math.PI * 2;
+                    const radius = 1.45 + (i % 2) * 0.35;
+                    const baseY = 1.35 + (i % 3) * 1.15;
+                    const chunk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.18 + (i % 3) * 0.05, 0), obsidianDarkMat);
+                    chunk.position.set(Math.cos(angle) * radius, baseY, Math.sin(angle) * radius);
+                    chunk.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, 0);
+                    chunk.userData = {
+                        angle: angle,
+                        radius: radius,
+                        baseY: baseY,
+                        speed: 0.28 + (i % 3) * 0.09,
+                        bobSpeed: 1.6 + (i % 2) * 0.7,
+                        phase: i * 1.1
+                    };
+                    obelisk.add(chunk);
+                    obeliskDebris.push(chunk);
                 }
 
-                treeCanopyGroup = new THREE.Group();
-                treeCanopyGroup.position.set(0.2, 4.1, 0);
-                [[0, 0.5, 0, 1.85], [-1.1, 0.0, 0.5, 1.3], [1.1, 0.1, -0.4, 1.35], [0.2, 0.1, 1.1, 1.25], [-0.4, 0.2, -1.0, 1.2]].forEach(function (p, i) {
-                    const puff = new THREE.Mesh(new THREE.IcosahedronGeometry(p[3], 1), i % 2 === 0 ? mats.bushLight : mats.bushDark);
-                    puff.position.set(p[0], p[1], p[2]);
-                    treeCanopyGroup.add(puff);
-                });
-                tree.add(treeCanopyGroup);
+                // Cahaya cyan lembut di dekat rune obelisk
+                obeliskLight = new THREE.PointLight(0x22d3ee, 0.8, 6, 1.6);
+                obeliskLight.position.set(0.3, 2.8, 1.3);
+                obelisk.add(obeliskLight);
 
-                setShadow(tree, true, true);
-                diorama.add(tree);
-                hitTargets.push(trunk);
+                setShadow(obelisk, true, true);
+                diorama.add(obelisk);
+                hitTargets.push(shaft);
+                hitTargets.push(pyramidion);
             }
 
             // G. Jalan Setapak & Semak
@@ -1683,11 +2626,22 @@
                     [5.8, -5.5, 1.0], [3.5, -6.5, 0.8], [-3.2, -6.8, 0.75],
                     [2.6, 7.2, 0.7], [-2.8, 7.0, 0.65]
                 ];
+                // Semak rumput lebat 3D (3 bidang silang menggunakan satu tekstur 512x512 bersama)
+                const bushPlaneGeo = new THREE.PlaneGeometry(1.9, 1.45);
                 bushes.forEach(function (bData, i) {
-                    const b = new THREE.Mesh(new THREE.DodecahedronGeometry(bData[2], 1), i % 2 === 0 ? mats.bushLight : mats.bushDark);
-                    b.scale.set(1.15, 0.75, 1.05);
-                    b.position.set(bData[0], bData[2] * 0.45, bData[1]);
-                    group.add(b);
+                    const bushCluster = new THREE.Group();
+                    bushCluster.position.set(bData[0], 0.04, bData[1]);
+                    const s = bData[2] * 1.15;
+                    bushCluster.scale.set(s, s, s);
+                    bushCluster.rotation.y = (i * 0.85) % Math.PI;
+
+                    for (let p = 0; p < 3; p++) {
+                        const plane = new THREE.Mesh(bushPlaneGeo, lushBushMat);
+                        plane.position.y = 0.54;
+                        plane.rotation.y = (p * Math.PI) / 3;
+                        bushCluster.add(plane);
+                    }
+                    group.add(bushCluster);
                 });
 
                 const rocks = [
@@ -2462,7 +3416,7 @@
             buildStoneArch();
             buildStoneWell();
             buildRuins();
-            buildAncientTree();
+            buildObelisk();
             buildFoliageAndPath();
             buildPlayer();
             buildNPC();
@@ -2541,11 +3495,23 @@
             const hudMpFill = document.getElementById('hud-mp-fill');
             const hudStaminaFill = document.getElementById('hud-stamina-fill');
             const hudStaminaTrack = document.getElementById('hud-stamina-track');
+            const portalToast = document.getElementById('portal-toast');
 
             function updateHudBars() {
                 if (hudHpFill) hudHpFill.style.width = Math.max(0, Math.min(100, (playerState.hp / playerState.maxHp) * 100)) + '%';
                 if (hudMpFill) hudMpFill.style.width = Math.max(0, Math.min(100, (playerState.mp / playerState.maxMp) * 100)) + '%';
                 if (hudStaminaFill) hudStaminaFill.style.width = Math.max(0, Math.min(100, (playerState.stamina / playerState.maxStamina) * 100)) + '%';
+            }
+
+            function showPortalToast() {
+                if (!portalToast) return;
+                portalToast.classList.remove('opacity-0', '-translate-y-3');
+                portalToast.classList.add('opacity-100', 'translate-y-0');
+                if (portalToastTimer) clearTimeout(portalToastTimer);
+                portalToastTimer = setTimeout(function () {
+                    portalToast.classList.remove('opacity-100', 'translate-y-0');
+                    portalToast.classList.add('opacity-0', '-translate-y-3');
+                }, 2600);
             }
             updateHudBars();
 
@@ -2601,28 +3567,44 @@
                         moonLight.shadow.map = null;
                     }
                 }
-                renderer.shadowMap.needsUpdate = true;
-                magicParticles.visible = cfg.particles;
-                starField.visible = cfg.stars;
-                gfxLabel.textContent = cfg.label;
-                gfxButtons.forEach((b) => b.classList.toggle('active-gfx', b.dataset.gfx === presetKey));
+                if (magicParticles) magicParticles.visible = cfg.particles;
+                if (starField) starField.visible = cfg.stars;
+                if (gfxLabel) gfxLabel.textContent = cfg.label;
+                gfxButtons.forEach(function (b) {
+                    b.classList.toggle('active-gfx', b.dataset.gfx === presetKey);
+                });
             }
 
-            btnSettings.addEventListener('click', (e) => {
-                e.stopPropagation();
-                settingsPopup.classList.toggle('hidden-popup');
-            });
-
-            gfxButtons.forEach((btn) => {
-                btn.addEventListener('click', (e) => {
+            if (btnSettings && settingsPopup) {
+                btnSettings.addEventListener('click', (e) => {
                     e.stopPropagation();
-                    applyGraphicsPreset(btn.dataset.gfx);
+                    settingsPopup.classList.toggle('hidden-popup');
+                });
+                document.addEventListener('click', (e) => {
+                    if (!settingsPopup.contains(e.target) && e.target !== btnSettings) {
+                        settingsPopup.classList.add('hidden-popup');
+                    }
+                });
+            }
+            gfxButtons.forEach(function (b) {
+                b.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    applyGraphicsPreset(b.dataset.gfx);
                 });
             });
 
-            document.addEventListener('click', (e) => {
-                if (!settingsPopup.classList.contains('hidden-popup') && !settingsPopup.contains(e.target) && !btnSettings.contains(e.target)) {
-                    settingsPopup.classList.add('hidden-popup');
+            // Deteksi tap/klik pada gerbang portal 3D untuk mengaktifkan portal
+            const clickRaycaster = new THREE.Raycaster();
+            const clickNdc = new THREE.Vector2();
+            renderer.domElement.addEventListener('pointerdown', (e) => {
+                if ((e.button === 0 || e.pointerType === 'touch') && portalGateGroup) {
+                    clickNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
+                    clickNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+                    clickRaycaster.setFromCamera(clickNdc, camera);
+                    const gateHits = clickRaycaster.intersectObject(portalGateGroup, true);
+                    if (gateHits.length > 0) {
+                        triggerPortalOpen();
+                    }
                 }
             });
 
@@ -2745,20 +3727,82 @@
                     let y = posAttr.getY(i) + pSpeeds[i] * delta;
                     let x = posAttr.getX(i) + Math.sin(elapsed + i) * 0.002;
                     let z = posAttr.getZ(i) + Math.cos(elapsed + i) * 0.002;
-                    if (y > 5.8) {
-                        y = 1.25;
+                    if (y > 5.4) {
                         const a = Math.random() * Math.PI * 2;
                         const r = Math.random() * 2.4;
                         x = Math.cos(a) * r;
                         z = Math.sin(a) * r;
+                        y = 1.25;
                     }
                     posAttr.setXYZ(i, x, y, z);
                 }
                 posAttr.needsUpdate = true;
 
-                if (treeCanopyGroup) {
-                    treeCanopyGroup.rotation.z = Math.sin(elapsed * 1.1) * 0.03;
-                    treeCanopyGroup.rotation.x = Math.cos(elapsed * 0.8) * 0.02;
+                // Animasi serpihan batu obsidian melayang & mengorbit tugu
+                if (obeliskDebris.length > 0) {
+                    obeliskDebris.forEach(function (chunk) {
+                        const d = chunk.userData;
+                        d.angle += d.speed * delta;
+                        chunk.position.x = Math.cos(d.angle) * d.radius;
+                        chunk.position.z = Math.sin(d.angle) * d.radius;
+                        chunk.position.y = d.baseY + Math.sin(elapsed * d.bobSpeed + d.phase) * 0.22;
+                        chunk.rotation.x += delta * 0.5;
+                        chunk.rotation.y += delta * 0.35;
+                    });
+                }
+
+                // Animasi & State Machine Portal 3D Halus (Dormant -> Active + Pulse & Embers)
+                const targetPortalBlend = portalState.active ? 1 : 0;
+                portalState.blend += (targetPortalBlend - portalState.blend) * Math.min(1, delta * 2.2);
+                const pb = portalState.blend;
+
+                if (portalVortexOuter && portalVortexInner && portalRimMesh) {
+                    const pulse = 0.88 + Math.sin(elapsed * 3.2) * 0.12;
+                    portalVortexOuter.rotation.z -= delta * 1.1;
+                    portalVortexInner.rotation.z += delta * 1.85;
+                    const vScale = Math.max(0.01, pb * (0.94 + pulse * 0.08));
+                    portalVortexOuter.scale.set(vScale, vScale, 1);
+                    portalVortexInner.scale.set(vScale, vScale, 1);
+                    portalVortexOuter.material.opacity = pb * 0.86 * pulse;
+                    portalVortexInner.material.opacity = pb * 0.72;
+                    portalRimMesh.material.opacity = pb * 0.78 * pulse;
+                }
+
+                for (let i = 0; i < portalRuneMats.length; i++) {
+                    portalRuneMats[i].emissiveIntensity = 0.08 + pb * (1.1 + Math.sin(elapsed * 3.0 + i * 0.4) * 0.25);
+                }
+
+                if (portalEmbers) {
+                    portalEmbers.material.opacity = pb * 0.9;
+                    if (pb > 0.02) {
+                        const peAttr = portalEmbers.geometry.attributes.position;
+                        for (let i = 0; i < portalEmberCount; i++) {
+                            let ey = peAttr.getY(i) + portalEmberSpeeds[i] * delta;
+                            if (ey > 3.4) ey = 0.35;
+                            peAttr.setY(i, ey);
+                        }
+                        peAttr.needsUpdate = true;
+                    }
+                }
+
+                if (portalLight) {
+                    portalLight.intensity = pb * (1.6 + Math.sin(elapsed * 3.2) * 0.25);
+                }
+
+                // Cooldown notifikasi portal tersegel & aktivasi otomatis saat Lunara mendekat
+                if (portalToastCooldown > 0) portalToastCooldown -= delta;
+                if (playerGroup) {
+                    const distToPortal = Math.hypot(
+                        playerGroup.position.x - portalWorldCenter.x,
+                        playerGroup.position.z - portalWorldCenter.z
+                    );
+                    if (distToPortal < 3.8 && !portalState.active) {
+                        triggerPortalOpen();
+                    }
+                    if (distToPortal < 1.8 && portalState.blend > 0.7 && portalToastCooldown <= 0) {
+                        showPortalToast();
+                        portalToastCooldown = 3.5;
+                    }
                 }
 
                 if (npcBodyGroup) {
