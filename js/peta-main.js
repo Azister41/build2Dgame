@@ -3142,7 +3142,15 @@ window.onload = function () {
             const wanderLegs = [];
             const WANDER_BOUND = 4.5;
             function pickWanderTarget() {
-                wanderTarget = new THREE.Vector3((Math.random() * 2 - 1) * WANDER_BOUND, 0, (Math.random() * 2 - 1) * WANDER_BOUND);
+                // Hindari kolam (pusat 0,-4 r~6.4) dan rintangan; coba beberapa kali
+                for (let i = 0; i < 12; i++) {
+                    const x = (Math.random() * 2 - 1) * WANDER_BOUND;
+                    const z = 1 + Math.random() * 8;
+                    let bad = false;
+                    try { bad = awanBlocked(x, z); } catch (e) { bad = false; }
+                    if (!bad) { wanderTarget = new THREE.Vector3(x, 0, z); return; }
+                }
+                wanderTarget = new THREE.Vector3(-2.5, 0, 3);
             }
             function buildWanderNpc() {
                 if (!window.luminaNPC && window.initLumina) {
@@ -3151,7 +3159,7 @@ window.onload = function () {
                 }
                 if (!window.luminaNPC) return;
                 wanderNpc = window.luminaNPC.root;
-                wanderNpc.position.set(-2.5, 0, -3);
+                wanderNpc.position.set(-2.5, 0, 3);
                 wanderNpc.scale.setScalar(0.68); // sama dengan skala Lunara (playerGroup)
                 pickWanderTarget();
             }
@@ -3172,7 +3180,6 @@ window.onload = function () {
                         wanderNpc.position.x += (dx / d) * step;
                         wanderNpc.position.z += (dz / d) * step;
                         wanderNpc.rotation.y = Math.atan2(dx, dz);
-                        const sw = Math.sin(elapsed * 8) * 0.5;
                     }
                 }
                 wanderNpc.position.y = getGroundHeight(wanderNpc.position.x, wanderNpc.position.z);
@@ -4131,5 +4138,5 @@ window.onload = function () {
                 } catch (e) { console.warn('prewarm dilewati', e); }
             })();
 
-            animate();
+            animate(performance.now());
         }

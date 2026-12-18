@@ -55,15 +55,15 @@ window.initLumina = function (embedParent) {
 
       // Balanced studio lighting (prevents clipping white cloak into background)
       const ambientLight = new THREE.AmbientLight(0xdce6f2, 0.62);
-      scene.add(ambientLight);
+      if (!EMBED) scene.add(ambientLight);
 
       const hemiLight = new THREE.HemisphereLight(0xf1f5f9, 0x64748b, 0.35);
       hemiLight.position.set(0, 6, 0);
-      scene.add(hemiLight);
+      if (!EMBED) scene.add(hemiLight);
 
       const keyLight = new THREE.DirectionalLight(0xffffff, 0.56);
       keyLight.position.set(2.8, 5.4, 4.5);
-      keyLight.castShadow = true;
+      keyLight.castShadow = !EMBED;
       keyLight.shadow.mapSize.width = 1024;
       keyLight.shadow.mapSize.height = 1024;
       keyLight.shadow.camera.near = 1;
@@ -73,15 +73,15 @@ window.initLumina = function (embedParent) {
       keyLight.shadow.camera.top = 4.6;
       keyLight.shadow.camera.bottom = -1.5;
       keyLight.shadow.bias = -0.0005;
-      scene.add(keyLight);
+      if (!EMBED) scene.add(keyLight);
 
       const rimLight = new THREE.DirectionalLight(0x7dd3fc, 0.42);
       rimLight.position.set(-3.2, 3.0, -3.5);
-      scene.add(rimLight);
+      if (!EMBED) scene.add(rimLight);
 
       const underGlow = new THREE.PointLight(0x38bdf8, 0.35, 5.0);
       underGlow.position.set(0, 0.6, 0.4);
-      scene.add(underGlow);
+      if (!EMBED) scene.add(underGlow);
 
       // Track materials for wireframe toggle
       const wireframeMaterials = [];
@@ -1203,7 +1203,10 @@ window.initLumina = function (embedParent) {
 
       function animate(now) {
         if (!EMBED) requestAnimationFrame(animate);
-        const dt = Math.min((now - lastTime) * 0.001, 0.05);
+        if (typeof now !== 'number' || !isFinite(now)) now = performance.now();
+        let dt = (now - lastTime) * 0.001;
+        if (!(dt > 0)) dt = 0;
+        dt = Math.min(dt, 0.05);
         lastTime = now;
 
         if (autoRotate && !isDragging) {
@@ -1215,7 +1218,7 @@ window.initLumina = function (embedParent) {
         camState.phi = THREE.MathUtils.lerp(camState.phi, targetCamState.phi, lerpRate);
         camState.radius = THREE.MathUtils.lerp(camState.radius, targetCamState.radius, lerpRate);
         camState.targetY = THREE.MathUtils.lerp(camState.targetY, targetCamState.targetY, lerpRate);
-        updateCameraFromState(camState);
+        if (!EMBED) updateCameraFromState(camState);
 
         if (animMode !== 'idle') {
           elapsed += dt;
