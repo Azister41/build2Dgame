@@ -3140,17 +3140,25 @@ window.onload = function () {
             // NPC 1 keliling (map 2) — jalan acak, berhenti sebentar, lalu jalan lagi
             let wanderNpc = null, wanderTarget = null, wanderWait = 0;
             const wanderLegs = [];
-            const WANDER_BOUND = 4.5;
+            const WANDER_X = 11, WANDER_Z_MIN = -30, WANDER_Z_MAX = 18;
+            let wanderStuck = 0;
+            function wanderSpotBad(x, z) {
+                // kolam sihir (pusat 0,-4, radius ~6.6) + rintangan + batas pulau
+                if (Math.hypot(x, (z + 4)) < 6.6) return true;
+                try { return awanBlocked(x, z); } catch (e) { return false; }
+            }
             function pickWanderTarget() {
-                // Hindari kolam (pusat 0,-4 r~6.4) dan rintangan; coba beberapa kali
-                for (let i = 0; i < 12; i++) {
-                    const x = (Math.random() * 2 - 1) * WANDER_BOUND;
-                    const z = 1 + Math.random() * 8;
-                    let bad = false;
-                    try { bad = awanBlocked(x, z); } catch (e) { bad = false; }
-                    if (!bad) { wanderTarget = new THREE.Vector3(x, 0, z); return; }
+                const from = wanderNpc ? wanderNpc.position : null;
+                for (let i = 0; i < 30; i++) {
+                    const x = (Math.random() * 2 - 1) * WANDER_X;
+                    const z = WANDER_Z_MIN + Math.random() * (WANDER_Z_MAX - WANDER_Z_MIN);
+                    if (wanderSpotBad(x, z)) continue;
+                    if (from && Math.hypot(x - from.x, z - from.z) < 5) continue; // target jauh, biar benar-benar keliling
+                    wanderTarget = new THREE.Vector3(x, 0, z);
+                    wanderStuck = 0;
+                    return;
                 }
-                wanderTarget = new THREE.Vector3(-2.5, 0, 3);
+                wanderTarget = new THREE.Vector3(-2.5, 0, 6);
             }
             function buildWanderNpc() {
                 if (!window.luminaNPC && window.initLumina) {
@@ -3159,7 +3167,7 @@ window.onload = function () {
                 }
                 if (!window.luminaNPC) return;
                 wanderNpc = window.luminaNPC.root;
-                wanderNpc.position.set(-2.5, 0, 3);
+                wanderNpc.position.set(-2.5, 0, 6);
                 wanderNpc.scale.setScalar(0.68); // sama dengan skala Lunara (playerGroup)
                 pickWanderTarget();
             }
@@ -3167,19 +3175,29 @@ window.onload = function () {
                 if (!wanderNpc) return;
                 if (wanderWait > 0) {
                     wanderWait -= delta;
-                    wanderLegs.forEach((l) => { l.rotation.x = 0; });
                 } else {
                     const dx = wanderTarget.x - wanderNpc.position.x;
                     const dz = wanderTarget.z - wanderNpc.position.z;
                     const d = Math.hypot(dx, dz);
-                    if (d < 0.1) {
-                        wanderWait = 1.5 + Math.random() * 2.5;
+                    if (d < 0.15) {
+                        wanderWait = 1 + Math.random() * 2;
                         pickWanderTarget();
                     } else {
-                        const step = Math.min(d, 0.9 * delta);
-                        wanderNpc.position.x += (dx / d) * step;
-                        wanderNpc.position.z += (dz / d) * step;
-                        wanderNpc.rotation.y = Math.atan2(dx, dz);
+                        const step = Math.min(d, 1.1 * delta);
+                        const nx = wanderNpc.position.x + (dx / d) * step;
+                        const nz = wanderNpc.position.z + (dz / d) * step;
+                        if (wanderSpotBad(nx, nz)) {
+                            // terhalang: cari tujuan lain (kalau macet lama, loncat ke titik bebas)
+                            wanderStuck++;
+                            pickWanderTarget();
+                            if (wanderStuck > 20 || wanderSpotBad(wanderNpc.position.x, wanderNpc.position.z)) {
+                                wanderNpc.position.set(-2.5, 0, 6); wanderStuck = 0;
+                            }
+                        } else {
+                            wanderNpc.position.x = nx;
+                            wanderNpc.position.z = nz;
+                            wanderNpc.rotation.y = Math.atan2(dx, dz);
+                        }
                     }
                 }
                 wanderNpc.position.y = getGroundHeight(wanderNpc.position.x, wanderNpc.position.z);
