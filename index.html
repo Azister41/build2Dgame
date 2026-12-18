@@ -3487,6 +3487,22 @@
                 playerGroup.add(walkSprite);
                 walkPrevX = playerGroup.position.x; walkPrevZ = playerGroup.position.z;
             })();
+
+            // Sprite terbang: 8 frame (grid 4x2)
+            const FLY_ASPECT = 0.8867;
+            let flySprite = null;
+            (function buildFlySprite() {
+                const tex = new THREE.TextureLoader().load('lunara_fly.webp');
+                tex.encoding = THREE.sRGBEncoding;
+                tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+                tex.repeat.set(1 / 4, 1 / 2);
+                const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, alphaTest: 0.02 });
+                flySprite = new THREE.Sprite(mat);
+                flySprite.center.set(0.5, 0);
+                flySprite.scale.set(3.4 * FLY_ASPECT, 3.4, 1);
+                flySprite.visible = false;
+                playerGroup.add(flySprite);
+            })();
             buildNPC();
 
             // ==========================================
@@ -4131,6 +4147,18 @@
                     } else {
                         walkSprite.visible = false;
                         walkTimer = 0;
+                    }
+                }
+
+                // Sprite terbang menggantikan sprite idle/jalan saat mode terbang aktif (dodge tetap prioritas)
+                if (flySprite && idleSprite && walkSprite) {
+                    const flying = playerState.isFlying && !playerState.isDodging;
+                    flySprite.visible = flying;
+                    if (flying) {
+                        idleSprite.visible = false;
+                        walkSprite.visible = false;
+                        const f = Math.floor(elapsed * 10) % 8;
+                        flySprite.material.map.offset.set((f % 4) / 4, 1 - (Math.floor(f / 4) + 1) / 2);
                     }
                 }
 
