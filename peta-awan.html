@@ -15,6 +15,9 @@
 
     <!-- Three.js r128 dari CDN -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#120810">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
 </head>
 <body>
 
@@ -262,5 +265,6 @@
     <script src="js/assets/peta-grass.js"></script>
     <script src="js/dodge-3d.js"></script>
     <script src="js/peta-main.js"></script>
+    <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js");}</script>
 </body>
 </html>
