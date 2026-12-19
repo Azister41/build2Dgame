@@ -2087,7 +2087,7 @@ window.onload = function () {
                 maxStamina: 100,
                 isDodging: false,
                 dodgeTime: 0,
-                dodgeDuration: 0.24,
+                dodgeDuration: 2.4, // lama kubah pelindung (detik), lihat js/dodge-3d.js
                 dodgeDir: new THREE.Vector3(0, 0, 1)
             };
 
@@ -3822,14 +3822,9 @@ window.onload = function () {
                     if (cs !== hudCoordsLast) { hudCoords.textContent = cs; hudCoordsLast = cs; }
                 }
 
-                // Gerakan Dodge Dash
+                // Kubah pelindung: karakter diam, hanya menghitung durasi
                 if (playerState.isDodging && playerGroup) {
                     playerState.dodgeTime += delta;
-                    const dashSpeed = 12.5;
-                    const prevX = playerGroup.position.x, prevZ = playerGroup.position.z;
-                    playerGroup.position.x = Math.max(-playerState.boundLimit, Math.min(playerState.boundLimit, playerGroup.position.x + playerState.dodgeDir.x * dashSpeed * delta));
-                    playerGroup.position.z = Math.max(-playerState.boundLimit, Math.min(playerState.boundLimit, playerGroup.position.z + playerState.dodgeDir.z * dashSpeed * delta));
-                    if (!playerState.isFlying) awanResolve(prevX, prevZ);
                     if (playerState.dodgeTime >= playerState.dodgeDuration) {
                         playerState.isDodging = false;
                     }
@@ -3851,6 +3846,7 @@ window.onload = function () {
                 if (keysPressed['s'] || keysPressed['arrowdown']) moveY += 1;
                 if (keysPressed['a'] || keysPressed['arrowleft']) moveX -= 1;
                 if (keysPressed['d'] || keysPressed['arrowright']) moveX += 1;
+                if (playerState.isDodging) { moveX = 0; moveY = 0; } // diam selama kubah aktif
 
                 const targetFlyBlend = playerState.isFlying ? 1 : 0;
                 playerState.flyBlend += (targetFlyBlend - playerState.flyBlend) * Math.min(1, delta * 5.0);
